@@ -74,7 +74,7 @@ try {
 
 # Mock all transport operations and never evaluate a guest script block on the host.
 $script:trace = ''
-function New-DirectArchive { 'A'*64 }
+function New-DirectArchive { $script:trace+='pack '; 'A'*64 }
 function Get-Credential { $script:trace+='prompt '; 'fixture' }
 function New-PSSession {
     param($VMId, $Credential)
@@ -85,7 +85,16 @@ function New-PSSession {
 }
 function Copy-Item {
     param($LiteralPath,$ToSession,$Destination)
-    if ($ToSession.VMId -ne $target.Id -or !$Destination.EndsWith('\inputs.zip')) { throw 'copy' }
+    if ($ToSession.VMId -ne $target.Id) { $script:trace+='foreign '; throw 'copy' }
+    if ($Destination.EndsWith('\probe.txt')) {
+        $script:trace+='probe '
+        $script:sample=$LiteralPath
+        if ([IO.File]::ReadAllText($LiteralPath) -cnotmatch '\A[0-9a-f]{32}\z') { throw 'payload' }
+        $script:expected=(Get-FileHash -LiteralPath $LiteralPath -Algorithm SHA256).Hash
+        if ($script:fault -eq 'probeNic') { $script:fault='nic' }
+        return
+    }
+    if (!$Destination.EndsWith('\inputs.zip')) { throw 'wrong file' }
     $script:trace+='copy '
     if ($script:fault -eq 'late') { $script:fault='nic' }
 }
@@ -96,6 +105,13 @@ function Invoke-Command {
         $script:trace+='profile '
         if ($script:fault -eq 'profile') { throw 'profile unavailable' }
         return ('C:\Temp\vg-' + $ArgumentList[0])
+    }
+    if ($script:trace.EndsWith('probe ')) {
+        $script:trace+='hash '
+        if ($script:fault -eq 'mismatch') { return ('0'*64) }
+        if ($script:fault -eq 'duplicate') { $script:expected }
+        if ($script:fault -eq 'afterHash') { $script:fault='nic' }
+        return $script:expected
     }
     $script:trace+='check '
     if ($script:fault -eq 'reply') { return "other" }
@@ -116,12 +132,40 @@ foreach ($case in 'nic','foreign','profile','late','reply','end','ok') {
         nic { '' }
         foreign { 'prompt open close ' }
         profile { 'prompt open profile close ' }
-        late { 'prompt open profile copy close ' }
-        default { 'prompt open profile copy check close ' }
+        late { 'prompt open profile probe hash pack copy close ' }
+        default { 'prompt open profile probe hash pack copy check close ' }
     }
     if ($script:trace -ne $want) { throw "unexpected trace $case $script:trace" }
 }
 $script:trace=''
 if ((Invoke-GuardDirect @opts -ReviewedBuild) -cnotmatch '^BUILT ') { throw 'build report' }
 $script:passed++
+foreach ($case in 'probeNic','mismatch','duplicate','afterHash','ok') {
+    $script:trace=''
+    $script:fault=$case
+    $script:sample=$null
+    if ($case -eq 'ok') {
+        $reply = @(Invoke-GuardDirect -Target $target -ProbeOnly)
+        if ($reply.Count -ne 1 -or $reply[0] -cne "PROBED sha256=$script:expected") { throw 'probe report' }
+        $script:passed++
+    } else {
+        Expect-Rejection { Invoke-GuardDirect -Target $target -ProbeOnly }
+    }
+    $want = if ($case -eq 'probeNic') { 'prompt open profile probe close ' }
+            else { 'prompt open profile probe hash close ' }
+    if ($script:trace -ne $want -or !$script:sample -or [IO.File]::Exists($script:sample)) {
+        throw "unexpected probe state $case $script:trace"
+    }
+}
+$script:trace=''
+Expect-Rejection { Invoke-GuardDirect @opts -ProbeOnly -ReviewedBuild }
+if ($script:trace) { throw 'probe accepted a build' }
+$script:fault='mismatch'
+Expect-Rejection { Invoke-GuardDirect @opts -ReviewedBuild }
+if ($script:trace -ne 'prompt open profile probe hash close ') { throw 'failed probe reached bundle' }
+$script:trace=''
+$script:fault=''
+$other=@{ VMId=[guid]::NewGuid(); State='Opened' }
+Expect-Rejection { Invoke-DirectProbe $other $target 'C:\fixture' }
+if ($script:trace) { throw 'foreign probe session' }
 "Direct offline: $script:passed passed"

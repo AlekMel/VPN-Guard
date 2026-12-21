@@ -97,13 +97,44 @@ function New-DirectArchive([string]$Media, [string]$InventorySha256, [string]$Ar
     (Get-FileHash -LiteralPath $Archive -Algorithm SHA256).Hash
 }
 
+function Invoke-DirectProbe($Session, [hashtable]$Target, [string]$Folder) {
+    $ErrorActionPreference = 'Stop'
+    if (!$Session -or $Session.VMId -ne $Target.Id -or $Session.State -ne 'Opened') {
+        throw 'Wrong probe session'
+    }
+    # The guest computes the digest without being sent the expected value.
+    $path = Join-Path ([IO.Path]::GetTempPath()) ('vg-' + [guid]::NewGuid().ToString('N') + '.txt')
+    $file = [IO.File]::Open($path, 'CreateNew', 'Write', 'None')
+    try {
+        try {
+            $bytes = [Text.Encoding]::ASCII.GetBytes([guid]::NewGuid().ToString('N'))
+            $file.Write($bytes, 0, $bytes.Length)
+        } finally { $file.Dispose() }
+        $pin = (Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash
+        Assert-DirectVM @Target
+        Copy-Item -LiteralPath $path -Destination "$Folder\probe.txt" -ToSession $Session -ErrorAction Stop
+        Assert-DirectVM @Target
+        $reply = @(Invoke-Command -Session $Session -ArgumentList @($Folder) -ScriptBlock {
+            param($Base)
+            $file = Join-Path $Base 'probe.txt'
+            (Get-FileHash -LiteralPath $file -Algorithm SHA256 -ErrorAction Stop).Hash
+        } -ErrorAction Stop)
+        if ($reply.Count -ne 1 -or $reply[0] -isnot [string] -or $reply[0] -cne $pin) {
+            throw 'Unexpected probe digest'
+        }
+        Assert-DirectVM @Target
+        "PROBED sha256=$pin"
+    } finally { [IO.File]::Delete($path) }
+}
+
 function Invoke-GuardDirect {
-    [CmdletBinding()]
+    [CmdletBinding(DefaultParameterSetName='Bundle')]
     param(
         [Parameter(Mandatory)][hashtable]$Target,
-        [Parameter(Mandatory)][string]$Media,
-        [Parameter(Mandatory)][ValidatePattern('^[0-9a-fA-F]{64}$')][string]$InventorySha256,
-        [switch]$ReviewedBuild
+        [Parameter(Mandatory, ParameterSetName='Probe')][switch]$ProbeOnly,
+        [Parameter(Mandatory, ParameterSetName='Bundle')][string]$Media,
+        [Parameter(Mandatory, ParameterSetName='Bundle')][ValidatePattern('^[0-9a-fA-F]{64}$')][string]$InventorySha256,
+        [Parameter(ParameterSetName='Bundle')][switch]$ReviewedBuild
     )
     $ErrorActionPreference = 'Stop'
     Set-StrictMode -Version Latest
@@ -114,9 +145,6 @@ function Invoke-GuardDirect {
     $created = $false
     try {
         Assert-DirectVM @Target
-        $phase = 'package'
-        $digest = New-DirectArchive $Media $InventorySha256 $archive
-        $created = $true
         $phase = 'access'
         $credential = Get-Credential -Message 'Enter guest credentials locally for PowerShell Direct'
         if (!$credential) { throw 'Cancelled' }
@@ -125,6 +153,7 @@ function Invoke-GuardDirect {
         $credential = $null
         if ($session.VMId -ne $Target.Id -or $session.State -ne 'Opened') { throw 'Wrong session' }
         $phase = 'profile'
+        Assert-DirectVM @Target
         $folder = Invoke-Command -Session $session -ArgumentList @($nonce) -ScriptBlock {
             param($Token)
             $ErrorActionPreference = 'Stop'
@@ -138,66 +167,75 @@ function Invoke-GuardDirect {
         if ($folder -isnot [string] -or $folder -notmatch ("\A[A-Z]:\\[^:]+\\vg-" + $nonce + '\z')) {
             throw 'Unexpected guest directory'
         }
-        $phase = 'copy'
-        Assert-DirectVM @Target
-        Copy-Item -LiteralPath $archive -Destination "$folder\inputs.zip" -ToSession $session -ErrorAction Stop
-        $phase = 'guest'
-        Assert-DirectVM @Target
-        $result = @(Invoke-Command -Session $session -ArgumentList $folder,$digest,([bool]$ReviewedBuild) -ScriptBlock {
-            param($Base, $Digest, $Build)
-            $ErrorActionPreference = 'Stop'
-            $archive = Join-Path $Base 'inputs.zip'
-            if ((Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash -ne $Digest) { throw 'Digest' }
-            Add-Type -AssemblyName System.IO.Compression.FileSystem
-            $root = Join-Path $Base 'inputs'
-            [IO.Compression.ZipFile]::ExtractToDirectory($archive, $root)
-            $env:CARGO_HOME = Join-Path $root 'cargo'
-            $env:CARGO_NET_OFFLINE = 'true'
-            $env:PYTHONDONTWRITEBYTECODE = '1'
-            if ($env:CARGO_TARGET_DIR -or $env:RUSTFLAGS -or $env:CARGO_ENCODED_RUSTFLAGS -or
-                $env:RUSTC_WRAPPER -or $env:RUSTC_WORKSPACE_WRAPPER) { throw 'Overrides' }
-            function Invoke-Step([string]$Label, [string]$Exe, [string]$Arguments) {
-                $tool = Get-Command $Exe -CommandType Application -ErrorAction Stop
-                $options = @{
-                    FilePath=$tool.Source; ArgumentList=$Arguments; WorkingDirectory=$PWD.Path
-                    RedirectStandardOutput="$Base\$Label.out"; RedirectStandardError="$Base\$Label.err"
+        $phase = 'probe'
+        $proof = Invoke-DirectProbe $session $Target $folder
+        if ($PSCmdlet.ParameterSetName -eq 'Probe') {
+            $result = @($proof)
+        } else {
+            $phase = 'package'
+            $digest = New-DirectArchive $Media $InventorySha256 $archive
+            $created = $true
+            $phase = 'copy'
+            Assert-DirectVM @Target
+            Copy-Item -LiteralPath $archive -Destination "$folder\inputs.zip" -ToSession $session -ErrorAction Stop
+            $phase = 'guest'
+            Assert-DirectVM @Target
+            $result = @(Invoke-Command -Session $session -ArgumentList $folder,$digest,([bool]$ReviewedBuild) -ScriptBlock {
+                param($Base, $Digest, $Build)
+                $ErrorActionPreference = 'Stop'
+                $archive = Join-Path $Base 'inputs.zip'
+                if ((Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash -ne $Digest) { throw 'Digest' }
+                Add-Type -AssemblyName System.IO.Compression.FileSystem
+                $root = Join-Path $Base 'inputs'
+                [IO.Compression.ZipFile]::ExtractToDirectory($archive, $root)
+                $env:CARGO_HOME = Join-Path $root 'cargo'
+                $env:CARGO_NET_OFFLINE = 'true'
+                $env:PYTHONDONTWRITEBYTECODE = '1'
+                if ($env:CARGO_TARGET_DIR -or $env:RUSTFLAGS -or $env:CARGO_ENCODED_RUSTFLAGS -or
+                    $env:RUSTC_WRAPPER -or $env:RUSTC_WORKSPACE_WRAPPER) { throw 'Overrides' }
+                function Invoke-Step([string]$Label, [string]$Exe, [string]$Arguments) {
+                    $tool = Get-Command $Exe -CommandType Application -ErrorAction Stop
+                    $options = @{
+                        FilePath=$tool.Source; ArgumentList=$Arguments; WorkingDirectory=$PWD.Path
+                        RedirectStandardOutput="$Base\$Label.out"; RedirectStandardError="$Base\$Label.err"
+                    }
+                    $proc = Start-Process @options -Wait -PassThru -WindowStyle Hidden
+                    if ($proc.ExitCode -ne 0) { throw "step=$Label rc=$($proc.ExitCode)" }
                 }
-                $proc = Start-Process @options -Wait -PassThru -WindowStyle Hidden
-                if ($proc.ExitCode -ne 0) { throw "step=$Label rc=$($proc.ExitCode)" }
-            }
-            Set-Location -LiteralPath $root
-            Invoke-Step stage py.exe '-3 -E -s -B tools/stage.py --verify third_party/portmaster'
-            Invoke-Step tests py.exe '-3 -E -s -B tools/test_stage.py'
-            Invoke-Step graphTests py.exe '-3 -E -s -B tools/test_driver_metadata.py'
-            Set-Location -LiteralPath "$root\third_party\portmaster\windows_kext\driver"
-            Invoke-Step graph cargo.exe 'metadata --format-version 1 --locked --offline'
-            Invoke-Step verify py.exe '-3 -E -s -B ../../../../tools/driver_metadata.py Cargo.lock ../../../../../graph.out'
-            if (!$Build) { return 'CHECKED stage=92 graph=44' }
+                Set-Location -LiteralPath $root
+                Invoke-Step stage py.exe '-3 -E -s -B tools/stage.py --verify third_party/portmaster'
+                Invoke-Step tests py.exe '-3 -E -s -B tools/test_stage.py'
+                Invoke-Step graphTests py.exe '-3 -E -s -B tools/test_driver_metadata.py'
+                Set-Location -LiteralPath "$root\third_party\portmaster\windows_kext\driver"
+                Invoke-Step graph cargo.exe 'metadata --format-version 1 --locked --offline'
+                Invoke-Step verify py.exe '-3 -E -s -B ../../../../tools/driver_metadata.py Cargo.lock ../../../../../graph.out'
+                if (!$Build) { return 'CHECKED stage=92 graph=44' }
 
-            # Only in the confirmed guest, with pre-provisioned and reviewed build tools.
-            $driver = $PWD.Path
-            $lock = (Get-FileHash -LiteralPath 'Cargo.lock').Hash
-            Invoke-Step rust rustc.exe '-Vv'
-            Invoke-Step cargo cargo.exe '-V'
-            Invoke-Step msbuild MSBuild.exe '-version'
-            Get-Command dumpbin.exe -CommandType Application -ErrorAction Stop | Out-Null
-            Set-Location ..
-            Invoke-Step helper MSBuild.exe 'c_helper\c_helper.sln /m /t:Build /p:Platform=x64 /p:Configuration=Release'
-            $helper = (Get-FileHash -LiteralPath 'c_helper\x64\c_helper.lib').Hash
-            Invoke-Step helperSymbols dumpbin.exe '/symbols c_helper\x64\c_helper.lib'
-            Set-Location -LiteralPath $driver
-            Invoke-Step driver cargo.exe 'build --locked --offline --release --target x86_64-pc-windows-msvc'
-            $lib = 'target\x86_64-pc-windows-msvc\release\driver.lib'
-            $hash = (Get-FileHash -LiteralPath $lib).Hash
-            Invoke-Step driverSymbols dumpbin.exe "/symbols $lib"
-            if ((Get-FileHash -LiteralPath 'Cargo.lock').Hash -ne $lock -or
-                (Get-FileHash -LiteralPath '..\c_helper\x64\c_helper.lib').Hash -ne $helper) {
-                throw 'Build inputs changed'
-            }
-            "BUILT helper=$helper driver=$hash"
-        } -ErrorAction Stop)
-        if ($result.Count -ne 1 -or $result[0] -isnot [string]) { throw 'Unexpected output' }
-        Assert-DirectReport $result[0] ([bool]$ReviewedBuild)
+                # Only in the confirmed guest, with pre-provisioned and reviewed build tools.
+                $driver = $PWD.Path
+                $lock = (Get-FileHash -LiteralPath 'Cargo.lock').Hash
+                Invoke-Step rust rustc.exe '-Vv'
+                Invoke-Step cargo cargo.exe '-V'
+                Invoke-Step msbuild MSBuild.exe '-version'
+                Get-Command dumpbin.exe -CommandType Application -ErrorAction Stop | Out-Null
+                Set-Location ..
+                Invoke-Step helper MSBuild.exe 'c_helper\c_helper.sln /m /t:Build /p:Platform=x64 /p:Configuration=Release'
+                $helper = (Get-FileHash -LiteralPath 'c_helper\x64\c_helper.lib').Hash
+                Invoke-Step helperSymbols dumpbin.exe '/symbols c_helper\x64\c_helper.lib'
+                Set-Location -LiteralPath $driver
+                Invoke-Step driver cargo.exe 'build --locked --offline --release --target x86_64-pc-windows-msvc'
+                $lib = 'target\x86_64-pc-windows-msvc\release\driver.lib'
+                $hash = (Get-FileHash -LiteralPath $lib).Hash
+                Invoke-Step driverSymbols dumpbin.exe "/symbols $lib"
+                if ((Get-FileHash -LiteralPath 'Cargo.lock').Hash -ne $lock -or
+                    (Get-FileHash -LiteralPath '..\c_helper\x64\c_helper.lib').Hash -ne $helper) {
+                    throw 'Build inputs changed'
+                }
+                "BUILT helper=$helper driver=$hash"
+            } -ErrorAction Stop)
+            if ($result.Count -ne 1 -or $result[0] -isnot [string]) { throw 'Unexpected output' }
+            Assert-DirectReport $result[0] ([bool]$ReviewedBuild)
+        }
     } catch {
         $detail = $_.Exception.Message
         if ($phase -eq 'guest' -and $detail -cmatch '\Astep=(stage|tests|graphTests|graph|verify|rust|cargo|msbuild|helper|helperSymbols|driver|driverSymbols) rc=-?[0-9]{1,10}\z') {
