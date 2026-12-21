@@ -248,7 +248,7 @@ function Invoke-GuardDirect {
                     if ($proc.ExitCode -ne 0) { throw "step=$Label rc=$($proc.ExitCode)" }
                 }
                 Set-Location -LiteralPath $root
-                Invoke-Step stage py.exe '-3 -E -s -B tools/stage.py --verify third_party/portmaster'
+                Invoke-Step stage py.exe '-3 -E -s -B tools/stage.py --verify --check-parents third_party/portmaster'
                 Invoke-Step tests py.exe '-3 -E -s -B tools/test_stage.py'
                 Invoke-Step graphTests py.exe '-3 -E -s -B tools/test_driver_metadata.py'
                 Set-Location -LiteralPath "$root\third_party\portmaster\windows_kext\driver"

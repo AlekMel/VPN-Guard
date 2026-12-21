@@ -36,6 +36,27 @@ def local_directory(path):
     return path
 
 
+def check_parents(parents):
+    """Reject implicit inputs above a verified copy without reading their content."""
+    def mode_or_missing(path):
+        try:
+            return local_mode(path)
+        except FileNotFoundError:
+            return None
+
+    for directory in parents:
+        for name in ("Cargo.toml", "Directory.Build.props", "Directory.Build.targets",
+                     "Directory.Solution.props", "Directory.Solution.targets",
+                     "Directory.Build.rsp"):
+            require(mode_or_missing(directory / name) is None, "external build input")
+        cargo = directory / ".cargo"
+        mode = mode_or_missing(cargo)
+        if mode is not None:
+            require(stat.S_ISDIR(mode), "unexpected Cargo directory type")
+            for name in ("config", "config.toml"):
+                require(mode_or_missing(cargo / name) is None, "external Cargo config")
+
+
 def verify_stage(root, pins):
     root = local_directory(root)
     pending = [root]
@@ -76,6 +97,8 @@ def prepare(dest, pins):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--verify", action="store_true", help="Only check an existing copy")
+    parser.add_argument("--check-parents", action="store_true",
+                        help="Reject Cargo and MSBuild inputs above the copy")
     parser.add_argument("destination", type=Path, help="Baseline directory outside the starter")
     args = parser.parse_args()
     pins = baseline()
@@ -83,6 +106,8 @@ def main():
         verify_sources()
         prepare(args.destination, pins)
     count = verify_stage(args.destination, pins)
+    if args.check_parents:
+        check_parents(local_directory(args.destination).parents)
     print(f"Verified {count} staged files. No build or installation.")
 
 

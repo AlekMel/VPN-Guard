@@ -8,7 +8,7 @@ from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
-from stage import baseline, local_mode, prepare, verify_stage
+from stage import baseline, check_parents, local_mode, main, prepare, verify_stage
 
 
 class StageTests(unittest.TestCase):
@@ -24,6 +24,44 @@ class StageTests(unittest.TestCase):
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_bytes(name.encode())
             self.pins[name] = hashlib.sha256(name.encode()).hexdigest()
+
+    def test_external_build_settings(self):
+        for name in (".cargo/config", ".cargo/config.toml", "Cargo.toml",
+                     "Directory.Build.props", "Directory.Build.targets",
+                     "Directory.Solution.props", "Directory.Solution.targets",
+                     "Directory.Build.rsp"):
+            with self.subTest(name=name):
+                path = self.root / name
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_bytes(b"fixture")
+                with self.assertRaises(ValueError):
+                    check_parents([self.root])
+                path.unlink()
+        check_parents([self.root])
+
+    def test_ancestor_read_error(self):
+        with patch.object(Path, "lstat", side_effect=PermissionError):
+            with self.assertRaises(PermissionError):
+                check_parents([self.root])
+
+    def test_unsafe_external_cargo_dir(self):
+        (self.root / ".cargo").write_bytes(b"not a directory")
+        with self.assertRaises(ValueError):
+            check_parents([self.root])
+
+    def test_cli_rejects_grandparent_before_leaving_fixture(self):
+        dest = self.root / "media" / "copy"
+        dest.mkdir(parents=True)
+        for name in self.paths:
+            path = dest / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(name.encode())
+        (self.root / "Directory.Build.props").write_bytes(b"fixture")
+        with patch("stage.baseline", return_value=self.pins), patch(
+                "sys.argv", ["stage.py", "--verify", "--check-parents", str(dest)]):
+            with self.assertRaisesRegex(ValueError, "external build input"):
+                main()
+        self.assertEqual(verify_stage(dest, self.pins), 3)
 
     def test_published_inventory(self):
         pins = baseline()
