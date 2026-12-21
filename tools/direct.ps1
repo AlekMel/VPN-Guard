@@ -117,13 +117,32 @@ function Invoke-DirectProbe($Session, [hashtable]$Target, [string]$Folder) {
         $reply = @(Invoke-Command -Session $Session -ArgumentList @($Folder) -ScriptBlock {
             param($Base)
             $file = Join-Path $Base 'probe.txt'
+            $item = Get-Item -LiteralPath $file -ErrorAction Stop
+            if ($item.PSIsContainer -or $item.Length -ne 32 -or
+                ($item.Attributes -band [IO.FileAttributes]'ReparsePoint,Offline')) { throw 'Invalid probe file' }
             (Get-FileHash -LiteralPath $file -Algorithm SHA256 -ErrorAction Stop).Hash
         } -ErrorAction Stop)
         if ($reply.Count -ne 1 -or $reply[0] -isnot [string] -or $reply[0] -cne $pin) {
             throw 'Unexpected probe digest'
         }
         Assert-DirectVM @Target
-        "PROBED sha256=$pin"
+        # A digest reply alone does not test the guest-to-host file transport.
+        $temp = Join-Path ([IO.Path]::GetTempPath()) ('vg-return-' + [guid]::NewGuid().ToString('N'))
+        $returned = Join-Path $temp 'probe.txt'
+        [void](New-Item -Path $temp -ItemType Directory -ErrorAction Stop)
+        try {
+            Copy-Item -LiteralPath "$Folder\probe.txt" -Destination $returned -FromSession $Session -ErrorAction Stop
+            Assert-DirectVM @Target
+            Assert-DirectFile $returned
+            if ([IO.FileInfo]::new($returned).Length -ne $bytes.Length -or
+                (Get-FileHash -LiteralPath $returned -Algorithm SHA256).Hash -cne $pin) {
+                throw 'Return transfer mismatch'
+            }
+        } finally {
+            [IO.File]::Delete($returned)
+            [IO.Directory]::Delete($temp)
+        }
+        "PROBED roundtrip=32 sha256=$pin"
     } finally { [IO.File]::Delete($path) }
 }
 

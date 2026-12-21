@@ -84,7 +84,21 @@ function New-PSSession {
     @{ VMId=$VMId; State='Opened' }
 }
 function Copy-Item {
-    param($LiteralPath,$ToSession,$Destination)
+    param($LiteralPath,$ToSession,$Destination,$FromSession)
+    if ($FromSession) {
+        if ($FromSession.VMId -ne $target.Id -or $ToSession -or !$LiteralPath.EndsWith('\probe.txt') -or
+            $Destination -eq $script:sample -or [IO.File]::Exists($Destination)) { throw 'wrong return path' }
+        $script:trace+='return '
+        $script:returned=$Destination
+        if ($script:fault -eq 'emptyReturn') { return }
+        $data=[IO.File]::ReadAllBytes($script:sample)
+        if ($script:fault -eq 'badReturn') { $data[0]=$data[0] -bxor 1 }
+        if ($script:fault -eq 'shortReturn') { $data=$data[0..20] }
+        [IO.File]::WriteAllBytes($Destination,$data)
+        if ($script:fault -eq 'copyError') { throw 'interrupted transfer' }
+        if ($script:fault -eq 'returnNic') { $script:fault='nic' }
+        return
+    }
     if ($ToSession.VMId -ne $target.Id) { $script:trace+='foreign '; throw 'copy' }
     if ($Destination.EndsWith('\probe.txt')) {
         $script:trace+='probe '
@@ -146,27 +160,31 @@ foreach ($case in 'nic','foreign','profile','late','reply','end','ok') {
         nic { '' }
         foreign { 'prompt open close ' }
         profile { 'prompt open identity profile close ' }
-        late { 'prompt open identity profile probe hash pack copy close ' }
-        default { 'prompt open identity profile probe hash pack copy check close ' }
+        late { 'prompt open identity profile probe hash return pack copy close ' }
+        default { 'prompt open identity profile probe hash return pack copy check close ' }
     }
     if ($script:trace -ne $want) { throw "unexpected trace $case $script:trace" }
 }
 $script:trace=''
 if ((Invoke-GuardDirect @opts -ReviewedBuild) -cnotmatch '^BUILT ') { throw 'build report' }
 $script:passed++
-foreach ($case in 'probeNic','mismatch','duplicate','afterHash','ok') {
+foreach ($case in 'probeNic','mismatch','duplicate','afterHash','badReturn','shortReturn','emptyReturn','copyError','returnNic','ok') {
     $script:trace=''
     $script:fault=$case
     $script:sample=$null
+    $script:returned=$null
     if ($case -eq 'ok') {
         $reply = @(Invoke-GuardDirect -Target $target -ProbeOnly)
-        if ($reply.Count -ne 1 -or $reply[0] -cne "PROBED sha256=$script:expected") { throw 'probe report' }
+        if ($reply.Count -ne 1 -or $reply[0] -cne "PROBED roundtrip=32 sha256=$script:expected") { throw 'probe report' }
         $script:passed++
     } else {
         Expect-Rejection { Invoke-GuardDirect -Target $target -ProbeOnly }
     }
     $want = if ($case -eq 'probeNic') { 'prompt open identity profile probe close ' }
-            else { 'prompt open identity profile probe hash close ' }
+            elseif ($case -in 'mismatch','duplicate','afterHash') { 'prompt open identity profile probe hash close ' }
+            else { 'prompt open identity profile probe hash return close ' }
+    if ($script:returned -and ([IO.File]::Exists($script:returned) -or
+        [IO.Directory]::Exists([IO.Path]::GetDirectoryName($script:returned)))) { throw 'probe return residue' }
     if ($script:trace -ne $want -or !$script:sample -or [IO.File]::Exists($script:sample)) {
         throw "unexpected probe state $case $script:trace"
     }
@@ -177,6 +195,10 @@ if ($script:trace) { throw 'probe accepted a build' }
 $script:fault='mismatch'
 Expect-Rejection { Invoke-GuardDirect @opts -ReviewedBuild }
 if ($script:trace -ne 'prompt open identity profile probe hash close ') { throw 'failed probe reached bundle' }
+$script:trace=''
+$script:fault='badReturn'
+Expect-Rejection { Invoke-GuardDirect @opts -ReviewedBuild }
+if ($script:trace -ne 'prompt open identity profile probe hash return close ') { throw 'failed return reached bundle' }
 $script:trace=''
 $script:fault=''
 $other=@{ VMId=[guid]::NewGuid(); State='Opened' }
