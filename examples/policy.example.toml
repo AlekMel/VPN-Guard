@@ -1,0 +1,41 @@
+schema_version = 2
+revision = 1
+direct_mode = "native_socket"
+enforcement = "persistent_deny"
+allow_direct_relay = false
+default_action = "vpn_only"
+unknown_owner = "block"
+vpn_down = "block_vpn_only"
+policy_fault = "block_all_external"
+children = "independent"
+lan = "deny"
+ipv6 = "enforce_or_block"
+
+[vpn]
+adapter = "v2rayn"
+core_identity = "enroll:transport-core"
+approved_tun = "enroll:tun-device"
+bootstrap_dns = "disabled"
+
+[[vpn.endpoints]]
+address = "192.0.2.10"
+protocol = "tcp"
+port = 443
+
+[[interfaces]]
+id = "wifi-main"
+device = "enroll:physical-wifi"
+network = "enroll:approved-network"
+
+[[apps]]
+id = "yandex-main"
+action = "direct"
+image = 'C:\Users\Example\AppData\Local\Yandex\YandexBrowser\Application\browser.exe'
+user_sid = "enroll:owner"
+signer = "enroll:publisher"
+sha256 = "enroll:image-digest"
+interfaces = ["wifi-main"]
+dns = "verified_app_doh"
+dns_profile = "enroll:direct-doh"
+on_identity_change = "quarantine"
+on_vpn_down = "keep_if_verified"

@@ -1,0 +1,1 @@
+﻿case_id;run_id;iteration;phase;utc;monotonic;subject_ref;socket_ref;network_epoch;policy_revision;family;protocol;marker;expected_route;actual_route;expected_dns;observed_dns;allowed_result;forbidden_packets;unclassified;drops;evidence;notes

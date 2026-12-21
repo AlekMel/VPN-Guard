@@ -1,0 +1,4 @@
+* text=auto eol=lf
+*.csv -text
+docs/TZ.md -text
+third_party/** -text

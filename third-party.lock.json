@@ -1,0 +1,1972 @@
+{
+  "version": 1,
+  "projects": {
+    "amnezia": {
+      "url": "https://github.com/amnezia-vpn/amnezia-client",
+      "commit": "99662db6f8abca70efd99187a3ca6c01d682984a",
+      "license_note": "MPL-2.0 в выбранных файлах, проект GPL-3.0",
+      "purpose": "Вторая реализация интеграции с Mullvad"
+    },
+    "dns-lab": {
+      "url": "https://github.com/kylejduan/Wireguard-DNS-Program-Split",
+      "commit": "841e5a8fc84883a9812af2af2f0109f9aa701003",
+      "license_note": "GPL-3.0",
+      "purpose": "Только документация об ограничениях корреляции DNS"
+    },
+    "ivpn": {
+      "url": "https://github.com/ivpn/desktop-app",
+      "commit": "1fd063064f466322c3749dc758f7e72dfbae4b99",
+      "license_note": "GPL-3.0-or-later по заголовкам .go",
+      "purpose": "Постоянство и смена состояния"
+    },
+    "mullvad": {
+      "url": "https://github.com/mullvad/win-split-tunnel",
+      "commit": "81ada9f3ca1e0233f8cf41617d5aecc8c812089b",
+      "license_note": "GPL-3.0-or-later OR MPL-2.0",
+      "purpose": "Драйвер, testing и leaktest как эталон поведения"
+    },
+    "mullvad-app": {
+      "url": "https://github.com/mullvad/mullvadvpn-app",
+      "commit": "08618b4407b05afb4e7dc5bf6361171505aef56d",
+      "license_note": "GPL-3.0 (см. LICENSE.md)",
+      "purpose": "Примеры управления драйвером и firewall на Rust"
+    },
+    "pia": {
+      "url": "https://github.com/pia-foss/desktop-windows-wfp-callout",
+      "commit": "f4612a6c66e47b1845c201f01fc710cca63e3661",
+      "license_note": "GPL-3.0-or-later по заголовкам Driver.c",
+      "purpose": "Примеры правил DNS и различий UDP/TCP"
+    },
+    "portmaster": {
+      "url": "https://github.com/safing/portmaster",
+      "commit": "f6d4471bbb13d886e4dcdcd01e38e94f25b4518f",
+      "license_note": "GPL-3.0 (см. LICENSE)",
+      "purpose": "Исходная база. windows_kext для адаптации. Go и CI только для чтения"
+    },
+    "v2rayn": {
+      "url": "https://github.com/2dust/v2rayN",
+      "commit": "1883178b5f1e222b6c6db2782e7a3d989b7cc18f",
+      "license_note": "GPL-3.0",
+      "purpose": "Чтение параметров v2rayN 7.25.6"
+    },
+    "wireguard": {
+      "url": "https://github.com/WireGuard/wireguard-windows",
+      "commit": "6ece77bc487c8aa697e3c092197621c4f3e5ccb8",
+      "license_note": "MIT",
+      "purpose": "Сравнить порядок WFP-фильтров"
+    }
+  },
+  "files": [
+    {
+      "project": "amnezia",
+      "path": "LICENSE",
+      "git_blob": "f288702d2fa16d3cdf0035b15a9fcbc552cd88e7",
+      "sha256": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986",
+      "size": 35149
+    },
+    {
+      "project": "amnezia",
+      "path": "client/platforms/windows/daemon/windowssplittunnel.cpp",
+      "git_blob": "5af23c44322fc08e5bad34eca38a0f5217779e76",
+      "sha256": "7301a61d4051c9b7110f9d4f3037fa4dd42156dddbad423da36484e374ca62d2",
+      "size": 25994
+    },
+    {
+      "project": "amnezia",
+      "path": "client/platforms/windows/daemon/windowssplittunnel.h",
+      "git_blob": "85c827f6bc1bdd38803a2a4a56eefd2d23e70071",
+      "sha256": "99dced0eeb46d508a62f098954c04d94261e848a2816bd951dc66f212539942d",
+      "size": 2998
+    },
+    {
+      "project": "dns-lab",
+      "path": "LICENSE",
+      "git_blob": "f288702d2fa16d3cdf0035b15a9fcbc552cd88e7",
+      "sha256": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986",
+      "size": 35149
+    },
+    {
+      "project": "dns-lab",
+      "path": "README.md",
+      "git_blob": "2a4d9340016ef36a82c1c4cea34794f7e572e761",
+      "sha256": "786f9195b49ed66acd567d92c23dc1b92769dac42b9f565dadba5516c4f59ffe",
+      "size": 7848
+    },
+    {
+      "project": "dns-lab",
+      "path": "docs/architecture.md",
+      "git_blob": "934ef36f6334c57f9f9656bece7e3ae56516feef",
+      "sha256": "fd723c93af7286ff03fbbd2cec3fb848bb70305dd8a7951aaca48d9dc7927b31",
+      "size": 34123
+    },
+    {
+      "project": "dns-lab",
+      "path": "docs/limitations.md",
+      "git_blob": "0a9423b638636ef4a4013841aa0d9c7eb3314a5a",
+      "sha256": "68e87b26447bbe4258c59dac1c81a926c051fe43d3bb587837bd4b55b2113d0b",
+      "size": 9348
+    },
+    {
+      "project": "ivpn",
+      "path": "AUTHORS",
+      "git_blob": "3ce229f9d8106d88ad12b889cd3e1b4f0a1efff4",
+      "sha256": "196f706ab846b278e35f6040e5d7dcc7adbb166416d19842dde9f7a463d58411",
+      "size": 231
+    },
+    {
+      "project": "ivpn",
+      "path": "LICENSE.md",
+      "git_blob": "a3836d9d50a8280f5342e61e3a9f84365f3e79e2",
+      "sha256": "029e31659e5ab8315c9a778be578e387d226588a65bfea49e18cfc0d72297232",
+      "size": 34958
+    },
+    {
+      "project": "ivpn",
+      "path": "daemon/service/firewall/firewall_windows.go",
+      "git_blob": "06c6293eabb7dea94493890f365c032ec977e911",
+      "sha256": "e477a75c2def78dd1d9b2978e911461cb388af96c7351d322ac2341f039c1bfa",
+      "size": 26098
+    },
+    {
+      "project": "ivpn",
+      "path": "daemon/splittun/splittun_windows.go",
+      "git_blob": "d07e79f908528a0890a65717e940a5c772700067",
+      "sha256": "2c00b2326525b738844ed3d36e3b0a04e732b593c0090860df90dc5ac1e07c1b",
+      "size": 25190
+    },
+    {
+      "project": "mullvad",
+      "path": "CHANGELOG.md",
+      "git_blob": "daa6cf41f0b6c33f8d444c93ba3e84aec19b3d55",
+      "sha256": "426432f6cc5cd2ebcd91e3af37fbf2e2ef9b96da4b5b47b4e0a1bee19f5266e4",
+      "size": 4023
+    },
+    {
+      "project": "mullvad",
+      "path": "LICENSE-GPL.md",
+      "git_blob": "2a99aeee332d088bae1804e66f78028bdc115013",
+      "sha256": "8951bda6e616df7418ff3f80d9699f96da704df64f3bc9f0d5bb75a103680456",
+      "size": 34913
+    },
+    {
+      "project": "mullvad",
+      "path": "LICENSE-MPL.txt",
+      "git_blob": "ee6256cdb62a765749a71aae3abea32884301cd1",
+      "sha256": "66a3107d5ad6a058aab753eaac2047ccb2ed0e39465dd0fe5844da3e300d5172",
+      "size": 16727
+    },
+    {
+      "project": "mullvad",
+      "path": "README.md",
+      "git_blob": "94fd17e49c33bc14fd4a134583c572a8473b8eca",
+      "sha256": "704053444489b06f6a795b6fcc4d775dab67532df2c25726f656f2ec8b126c80",
+      "size": 8282
+    },
+    {
+      "project": "mullvad",
+      "path": "RELEASE.md",
+      "git_blob": "1336ea8aa85d7aca458e111d58e10ba303ce137d",
+      "sha256": "39494263fac07a1d32b2b9802cac98aea574d76cd87325399dfd44afe9aab022",
+      "size": 2269
+    },
+    {
+      "project": "mullvad",
+      "path": "build.bat",
+      "git_blob": "46214f1c07750a68b298a3c1cd481177f7528712",
+      "sha256": "b3d53d00faf71008e4e025e1707418316ce88f46a210781daa82de1ba3f51469",
+      "size": 3450
+    },
+    {
+      "project": "mullvad",
+      "path": "leaktest/README.md",
+      "git_blob": "2e42feb25b87d3ff10c513fefa9084121ac12375",
+      "sha256": "4c0f17c49758ad6234628266f012950fa5c0e0879286fdfd96d1f8ab9939738e",
+      "size": 3967
+    },
+    {
+      "project": "mullvad",
+      "path": "leaktest/general/gen1.cpp",
+      "git_blob": "7f4a69f5095ac9e21d51bdca75ecbcda86523852",
+      "sha256": "2ca20439cfbda76145bd37d9fc50864a36d8a7acd00fe410827a59f8220e065b",
+      "size": 4081
+    },
+    {
+      "project": "mullvad",
+      "path": "leaktest/general/gen1.h",
+      "git_blob": "82fd7e5d186c8385990df281e31185d6593a6dd8",
+      "sha256": "79f423e39fe0c0417ae23f683a01045fed60a95480a7c77bfe59ae8cc25fc158",
+      "size": 114
+    },
+    {
+      "project": "mullvad",
+      "path": "leaktest/leaktest.cpp",
+      "git_blob": "09308502f20f547467c42275173e08876fe09821",
+      "sha256": "a86dc170665ce6d2ac4a4827baabae06964e026f2ff2deb46d6f848bbff3e007",
+      "size": 3096
+    },
+    {
+      "project": "mullvad",
+      "path": "leaktest/leaktest.h",
+      "git_blob": "cce38c84aa6f9612577e6bdeeb38c9de787fc6d9",
+      "sha256": "cf31e9ab53e6aed9188996941321b130dbad827963a891ffb76df2a189777e9d",
+      "size": 90
+    },
+    {
+      "project": "mullvad",
+      "path": "leaktest/leaktest.sln",
+      "git_blob": "bcbe5b7ce145860df42aac05f23535c0f57aff61",
+      "sha256": "65e5791e2190e880bf038547c6c0f1974ecde4a88ccb06fcd22ab7fe9d6140e2",
+      "size": 1404
+    },
+    {
+      "project": "mullvad",
+      "path": "leaktest/leaktest.vcxproj",
+      "git_blob": "043518ab7593e2242d015724205eb608fe5ce078",
+      "sha256": "626f15dce658537ff1b1b4475d5aa4f5b6d62586559c257be43fdb625e0c3b36",
+      "size": 11752
+    },
+    {
+      "project": "mullvad",
+      "path": "leaktest/leaktest.vcxproj.filters",
+      "git_blob": "f37c95c433990ce1fccff5dd61852257a47ca570",
+      "sha256": "a3fb19403d90bc04aa2a2cdf14892b3363ab39f7dc5e4560a3c0a408e21d1403",
+      "size": 2567
+    },
+    {
+      "project": "mullvad",
+      "path": "leaktest/runtimesettings.cpp",
+      "git_blob": "2428441ab3a11e1824b327ad9bd887848e658b36",
+      "sha256": "481acbd768b25e45a6cc47434c3d06cfa0a9643b63fee0eac27c308d56a31919",
+      "size": 4127
+    },
+    {
+      "project": "mullvad",
+      "path": "leaktest/runtimesettings.h",
+      "git_blob": "0ae26414fcb366080e0f314537f584c71ea54940",
+      "sha256": "8cb8bf64389aced4845775c4ca01a93876c588b58380eb2e8401f5fb38a0c05a",
+      "size": 1210
+    },
+    {
+      "project": "mullvad",
+      "path": "leaktest/settings.cpp",
+      "git_blob": "045779a287e40a5fbcebdc6f2305fae42462f522",
+      "sha256": "7005459050777d20cc15f0696e1c24cbb65041782649994cc737aa379adc29ec",
+      "size": 726
+    },
+    {
+      "project": "mullvad",
+      "path": "leaktest/settings.h",
+      "git_blob": "d34fa03e0683d2e943fb09d7dadd4008c5d5df68",
+      "sha256": "1f5bb60070d8da8ca431af0f13b21232e8205107fae3eb4b1b3fba87638a686d",
+      "size": 377
+    },
+    {
+      "project": "mullvad",
+      "path": "leaktest/sockutil.cpp",
+      "git_blob": "9c3404a2ac4fb0566e389089af4a2489c975ebb0",
+      "sha256": "eb77be33f395339368c18e6b51f333d1bb05018fb8d4f29b4baa44476a7bc801",
+      "size": 7763
+    },
+    {
+      "project": "mullvad",
+      "path": "leaktest/sockutil.h",
+      "git_blob": "13f9bfe1e964a871096ccae3a14dc8c8644c320a",
+      "sha256": "4dcc9c0a1682fbec74e7a6ebaaf907a6704475faf606cda1fa1bcc8486b075b4",
+      "size": 1795
+    },
+    {
+      "project": "mullvad",
+      "path": "leaktest/split-tunnel/st1.cpp",
+      "git_blob": "2177d8bbd047915133837baec7d550ec1a31bd8c",
+      "sha256": "fc658ff5b30237f514f5932b43a77c898b1165da7df376b39383084827041cc4",
+      "size": 3629
+    },
+    {
+      "project": "mullvad",
+      "path": "leaktest/split-tunnel/st1.h",
+      "git_blob": "11f3a7aa05563724d7d7778845398d1ad183d704",
+      "sha256": "1132e1efd0a4c7b81738aeeaf85188e499bc62ca4eaa1f2f0141ee5196625be0",
+      "size": 113
+    },
+    {
+      "project": "mullvad",
+      "path": "leaktest/split-tunnel/st2.cpp",
+      "git_blob": "7bcf8de12e9dd348039e8aec92c7e413a1461e27",
+      "sha256": "d141b6e29fce6817bfc48cd54b3efdc9a4331dafd90958d048e7bff5f34ab118",
+      "size": 2551
+    },
+    {
+      "project": "mullvad",
+      "path": "leaktest/split-tunnel/st2.h",
+      "git_blob": "8fd10fd6722da7379a73b68f02d5fa3bfac3c555",
+      "sha256": "ab173aac895e0dcf64d03aaad2825f774974baa9fc2a2b4f42675d3c00980204",
+      "size": 113
+    },
+    {
+      "project": "mullvad",
+      "path": "leaktest/split-tunnel/st3.cpp",
+      "git_blob": "3b588005d8bd7be7044f5251e303f9e1339f0a3b",
+      "sha256": "cd5e4a8baf2a665030837a9bf6b01945edf44d225072888f75559285e417cfa8",
+      "size": 2161
+    },
+    {
+      "project": "mullvad",
+      "path": "leaktest/split-tunnel/st3.h",
+      "git_blob": "8cf7cae98da11ef5bec1aff1f5680e12c18eeda3",
+      "sha256": "4adec0bc1ac809f7c651b16b854624b53bca95201d7d0b9193054159672c5e4e",
+      "size": 113
+    },
+    {
+      "project": "mullvad",
+      "path": "leaktest/split-tunnel/st4.cpp",
+      "git_blob": "2fa71fd13eaf58712e371eee93edd0cb1f9f45f0",
+      "sha256": "b8b5f2b1aabd6109fb4933981ebb10d00f173069b71da5f95f280f4a9e4ef208",
+      "size": 4070
+    },
+    {
+      "project": "mullvad",
+      "path": "leaktest/split-tunnel/st4.h",
+      "git_blob": "922b8cd87303e17a5d15f203585d79965ebf4ddf",
+      "sha256": "be6d51c91ebaa6883625b1d1cc7865d5cd6e39ae7ebb94e2efcad82c4e0cd80a",
+      "size": 113
+    },
+    {
+      "project": "mullvad",
+      "path": "leaktest/split-tunnel/st5.cpp",
+      "git_blob": "5900efeb03dfbac793655485597aa85312116958",
+      "sha256": "b2593406160f8d9c7e8aa7327886a63b63950bb379b7d2f9a80a95aa22d826a1",
+      "size": 7296
+    },
+    {
+      "project": "mullvad",
+      "path": "leaktest/split-tunnel/st5.h",
+      "git_blob": "71a17dd498be7ce513efc8a1dd87805cba278e92",
+      "sha256": "890f6c0c9fa525e139b498f1a98fa90bd1b206c4a6650a58d4192381387c35a5",
+      "size": 180
+    },
+    {
+      "project": "mullvad",
+      "path": "leaktest/split-tunnel/st6.cpp",
+      "git_blob": "d50414c7a4c862c646947c5e90eccc10b467d6b6",
+      "sha256": "dc2eb1f3b5a745d56187c38797557cd85bf6e1ecc861b7012c0d2ded91291a72",
+      "size": 7755
+    },
+    {
+      "project": "mullvad",
+      "path": "leaktest/split-tunnel/st6.h",
+      "git_blob": "2a7455be42cf35b44b2d496ff55180aa19cff455",
+      "sha256": "a658d5aedbd1bdd0bde6fcb9f860f567df42b0300279a21d2dc04b226c4bae6a",
+      "size": 249
+    },
+    {
+      "project": "mullvad",
+      "path": "leaktest/split-tunnel/st7.cpp",
+      "git_blob": "7b19b98959e34794697019a72eca7fc7a9636885",
+      "sha256": "d9925438ae1c45973b5e65224cf0fd95451caa41bac7d2e78facfad77482d68c",
+      "size": 5866
+    },
+    {
+      "project": "mullvad",
+      "path": "leaktest/split-tunnel/st7.h",
+      "git_blob": "79e3ad863bcba7d4f5e3970e917659835fe91d0b",
+      "sha256": "80948e60b8ad94fb7e6ee8c15365f7d9e99ba3045377d5de3a50f4f95f05717b",
+      "size": 180
+    },
+    {
+      "project": "mullvad",
+      "path": "leaktest/util.cpp",
+      "git_blob": "61baa2716ba437a36571ed9df0bfc15ad33311f8",
+      "sha256": "93380b5d07da15e3b8ef0265ff3bfa386d446163beb37276479ff5ba6de4e684",
+      "size": 8975
+    },
+    {
+      "project": "mullvad",
+      "path": "leaktest/util.h",
+      "git_blob": "46bf4423a1a5499478134f17584e40c37c610c14",
+      "sha256": "8a83b7ddf029c03fe79fdcee8a4056f3b156fc5fdd1e5ded9eff73f431b03a6a",
+      "size": 2386
+    },
+    {
+      "project": "mullvad",
+      "path": "src/containers.h",
+      "git_blob": "a8fc1a2d7834793bf65e392601105ddf757423f0",
+      "sha256": "6d706fe0c6d4b71309c1838ac892d016f3eb749bd3a698068429b7a2a17450d2",
+      "size": 658
+    },
+    {
+      "project": "mullvad",
+      "path": "src/containers/procregistry.cpp",
+      "git_blob": "a6fed78f7102ca43ea1cb21757c4a21a65d6b488",
+      "sha256": "28249b2fbf1f83f9b2783ea5bda5f027ac309c68934984ea00dafd3bc0fc2155",
+      "size": 6557
+    },
+    {
+      "project": "mullvad",
+      "path": "src/containers/procregistry.h",
+      "git_blob": "4900c84cde2a1c1815527bd57ba9226bdb48c367",
+      "sha256": "4d3c6296c05345935a9834e56dce4d46f93fa5014dca75d609f95948a2724c0d",
+      "size": 2514
+    },
+    {
+      "project": "mullvad",
+      "path": "src/containers/registeredimage.cpp",
+      "git_blob": "909fff484c070b05369a7682e1db7479918e64b5",
+      "sha256": "8ab9c895b159956f81ef10cda93e4c3a43509b3c580dc923c3aedc21d6e44ed4",
+      "size": 5080
+    },
+    {
+      "project": "mullvad",
+      "path": "src/containers/registeredimage.h",
+      "git_blob": "cb935b7997784e0ccd9b177bc029db27080d334c",
+      "sha256": "4e698ff9987c733e29b8dbe63a7af348cc79ff066a37ab451646a9b9d2d9d79c",
+      "size": 1863
+    },
+    {
+      "project": "mullvad",
+      "path": "src/defs/config.h",
+      "git_blob": "70ea92eb7442a51f3aefb3fcd925faea267df9fa",
+      "sha256": "cef6a52d26166e3779b47a6f61e83afd37e278d8c0332ff04358b94ea11757bb",
+      "size": 565
+    },
+    {
+      "project": "mullvad",
+      "path": "src/defs/events.h",
+      "git_blob": "e51e54d816c49820811de939d7d0d2aa0686f9a0",
+      "sha256": "2387d0a018ba6d3a52fe07573b4a1bf927de5ecd175cf7b32e693cf57c452f44",
+      "size": 1462
+    },
+    {
+      "project": "mullvad",
+      "path": "src/defs/ioctl.h",
+      "git_blob": "9351f931e8e7f104900a7b418c93a4fd8bedf723",
+      "sha256": "de49b79679af41d54129f8505f56713fd660e5f3ffd8db6f5a5d4c74f3c0da25",
+      "size": 1565
+    },
+    {
+      "project": "mullvad",
+      "path": "src/defs/process.h",
+      "git_blob": "c28f08aba7e28c798b950ab5ec0ddcd6cfdc2a1e",
+      "sha256": "8f63af1da1c98e8dd124043c8c2c2a81da08c864e8ad5936239d0670f0f3d8ed",
+      "size": 641
+    },
+    {
+      "project": "mullvad",
+      "path": "src/defs/queryprocess.h",
+      "git_blob": "ffb91adb4174a19e309f72d323d8f157867928c7",
+      "sha256": "f6fb96b042722638a69081f1340bbad001ced63236e437812f218e48c3a715ac",
+      "size": 409
+    },
+    {
+      "project": "mullvad",
+      "path": "src/defs/state.h",
+      "git_blob": "ccc1a0afdd25eb666156f612624e01f295d00967",
+      "sha256": "95d19a8bca34e7e2c56e87ffe3d245179530bd0b03e854b81bfbb3dd5948e639",
+      "size": 633
+    },
+    {
+      "project": "mullvad",
+      "path": "src/defs/sublayer.h",
+      "git_blob": "b10e4ee26ec92c2ca9a8526ae1d541288e557a40",
+      "sha256": "157baa5ec331ad8c6800f68ea212b921b7499256029869c9c60a86425497bb14",
+      "size": 339
+    },
+    {
+      "project": "mullvad",
+      "path": "src/defs/types.h",
+      "git_blob": "ac1f01b179ef1d0ea686b936241e99ea524bfa2f",
+      "sha256": "c704daeb370f1b2b4eee131c9d7b5515ff0835237d0c0ded759952bda7d2d993",
+      "size": 664
+    },
+    {
+      "project": "mullvad",
+      "path": "src/devicecontext.h",
+      "git_blob": "90158f8015675df17460487754aeb845b0e879f6",
+      "sha256": "86ff3c65d90b554aa38704f542723b4d376818aa09909f97a79b2d60ad0800a6",
+      "size": 1084
+    },
+    {
+      "project": "mullvad",
+      "path": "src/driverentry.cpp",
+      "git_blob": "00dd06c44c47bedbcbfd83b39f78257dbaf405cd",
+      "sha256": "aec45c62bb1ae7993602d97f2745b7404f954dafbfbec60cef4ae4f7f62a11e1",
+      "size": 18180
+    },
+    {
+      "project": "mullvad",
+      "path": "src/eventing/builder.cpp",
+      "git_blob": "42c02ba8b85c18d74760d2e0b9c998d8461bea11",
+      "sha256": "b8551b6b59ee0e2339fd476f37c47e2dec08060a9404eebc83a42dedaeb24b0e",
+      "size": 4774
+    },
+    {
+      "project": "mullvad",
+      "path": "src/eventing/builder.h",
+      "git_blob": "afbfc87334428a4b05d9d1ff9ea6380647bd9dbf",
+      "sha256": "a64bb651c95b9f8ba6a440c231115aef96cc85e305d5c990ec9d61f2d7908e7d",
+      "size": 762
+    },
+    {
+      "project": "mullvad",
+      "path": "src/eventing/context.h",
+      "git_blob": "f75a3ea5cf5363f18e640a920db192a838b27603",
+      "sha256": "85247897de05bb7d9c85569b1b7d70d386d77bbfe63bb84a4249a4b56fd884d0",
+      "size": 260
+    },
+    {
+      "project": "mullvad",
+      "path": "src/eventing/eventing.cpp",
+      "git_blob": "2407f5c7674bdca84cc6d404d1dd9096c7d1612d",
+      "sha256": "b9e3110e0036fda0f8b7a7b87fc39c840a475426124b8d41442eb606cd69e3f2",
+      "size": 5633
+    },
+    {
+      "project": "mullvad",
+      "path": "src/eventing/eventing.h",
+      "git_blob": "34e02f769a9cfe58d1ad5e3cdd9f819a8d7cb036",
+      "sha256": "4803779784d77b93dbc4340e311bf61bd9d77636ed44d467113b842e07e548a1",
+      "size": 714
+    },
+    {
+      "project": "mullvad",
+      "path": "src/firewall/appfilters.cpp",
+      "git_blob": "fd4b49262f0ae57135e7b7923711ce123d0b33a3",
+      "sha256": "d568efde85c27f6daccd0c8126a67ff32d178f4a85711fa6491e4a40f4c2417c",
+      "size": 25084
+    },
+    {
+      "project": "mullvad",
+      "path": "src/firewall/appfilters.h",
+      "git_blob": "73b97eea6f6b06c5497af4878e0ea95feb1a0540",
+      "sha256": "cd0937a550456c46402c98d5eef9d6fe5294d69209923b1f80545c6fc6704b21",
+      "size": 1921
+    },
+    {
+      "project": "mullvad",
+      "path": "src/firewall/callouts.cpp",
+      "git_blob": "82404f8293a09e0a1e101624eb7e07bc4a099d2b",
+      "sha256": "dcc868a1ad1204056447d93790fdafbd721fee735d6662b46c66194f7dd5e474",
+      "size": 34417
+    },
+    {
+      "project": "mullvad",
+      "path": "src/firewall/callouts.h",
+      "git_blob": "d3d5286e49997afd1e5fc97f0338951f88ea0208",
+      "sha256": "294c53cb8ea0c1e5a7215ff999bc3395a86992f31fd46e70105e798638b53509",
+      "size": 650
+    },
+    {
+      "project": "mullvad",
+      "path": "src/firewall/classify.cpp",
+      "git_blob": "9603ad1fae053e316b97b4242b8700c15fb0b4fc",
+      "sha256": "3717979c66d0ffd99e2cc333a946a6e44f4b51b2938c1ed1f4c2f15d4f7ed48f",
+      "size": 1174
+    },
+    {
+      "project": "mullvad",
+      "path": "src/firewall/classify.h",
+      "git_blob": "662373bd985e945f17b491045b0c50b8a24b6d2c",
+      "sha256": "d073102d5768f01887a5caf87467f6e6efcc0dc48c2ea7e75230be467a99d602",
+      "size": 363
+    },
+    {
+      "project": "mullvad",
+      "path": "src/firewall/constants.h",
+      "git_blob": "adeda59592a656c0e3a55e958faa534e0e277079",
+      "sha256": "b03c2f497694a051bd9dd15298c8b12ccdfd8e987b87408bce73a56f055470ae",
+      "size": 228
+    },
+    {
+      "project": "mullvad",
+      "path": "src/firewall/context.h",
+      "git_blob": "6de3eacaa08ba733eedc94345d25cfa2c989fbe2",
+      "sha256": "77799918fe4a26643bf93ca1f0031e85b453fb3f198e87ff0eadd627487f4c79",
+      "size": 1207
+    },
+    {
+      "project": "mullvad",
+      "path": "src/firewall/filters.cpp",
+      "git_blob": "b51337d10fbf97a979432a94cc269473cb64c39d",
+      "sha256": "c25b92151f243df26fdb8c2b84bb8fa0e878414e3dccee840637881daeba069f",
+      "size": 19438
+    },
+    {
+      "project": "mullvad",
+      "path": "src/firewall/filters.h",
+      "git_blob": "dc3ed31efbeff07bdba72b8b307361ebc14419c8",
+      "sha256": "4574ccbc59a12f80445ca752c929464403857dad89733dce5318d4e2fe2b7e67",
+      "size": 3303
+    },
+    {
+      "project": "mullvad",
+      "path": "src/firewall/firewall.cpp",
+      "git_blob": "e911df5daa6c4eba3ba8d60932ec4299814f25de",
+      "sha256": "cb36abf42501a89ca862fed9ed89a427247bbd1adfa7cf29b873313e3881e722",
+      "size": 35553
+    },
+    {
+      "project": "mullvad",
+      "path": "src/firewall/firewall.h",
+      "git_blob": "f1e3cb3e4989131b998c4545b27d5a75a18133c7",
+      "sha256": "fc23805714ec5bf07d2c48d28b98c418798b0559cbd732a80e8b1c1908f3a795",
+      "size": 1865
+    },
+    {
+      "project": "mullvad",
+      "path": "src/firewall/identifiers.h",
+      "git_blob": "bf066811e354f097d839ddc1b1f509c2722cac5e",
+      "sha256": "ce24f6f0f27cae9ad25e3a850d77afc634efde1c00ad61e39aeea19e33c0537a",
+      "size": 5551
+    },
+    {
+      "project": "mullvad",
+      "path": "src/firewall/logging.cpp",
+      "git_blob": "a1602101e0aea2e6ee74ab15bc9bda4d942e3893",
+      "sha256": "437450db90a82088f10cf91404f3c348ec74298c05336f83f9076f6be3b3c685",
+      "size": 5882
+    },
+    {
+      "project": "mullvad",
+      "path": "src/firewall/logging.h",
+      "git_blob": "41800dd420849c7dbb75d7d5cfaa93e0d78f2008",
+      "sha256": "0d5f5f993d449baf5fd1bf968bc57cd4b2c60dd6977ed0ffa1d496bfcef06660",
+      "size": 1698
+    },
+    {
+      "project": "mullvad",
+      "path": "src/firewall/mode.cpp",
+      "git_blob": "e92ffbda291f492e73e54b6fdec6999b37d83983",
+      "sha256": "c6334045b7b29a85a1cc01b4897f1bbed9a168f6caf2d7a7e8019f9d412c5993",
+      "size": 1567
+    },
+    {
+      "project": "mullvad",
+      "path": "src/firewall/mode.h",
+      "git_blob": "bb9c1cfc29c7473958fd3331fd5e751e884090ae",
+      "sha256": "500f295b6ec2c5ba7e0dd6a0c1ddf8dd3d0fd6d0092f3dab95cb53c35088faaf",
+      "size": 667
+    },
+    {
+      "project": "mullvad",
+      "path": "src/firewall/pending.cpp",
+      "git_blob": "356676917c287bd45a1d8f488a558daefa606add",
+      "sha256": "b21c53087b459f209dbd79ccc2117caa2eab82dbd45302e8866d856c0a7a4678",
+      "size": 10816
+    },
+    {
+      "project": "mullvad",
+      "path": "src/firewall/pending.h",
+      "git_blob": "de436af3ae03bdcc9db5f2e4b908592ac56bfbd1",
+      "sha256": "a3a1c90a59c7851b0179df8db498984a4521194043336a823b76fe42a871ee36",
+      "size": 812
+    },
+    {
+      "project": "mullvad",
+      "path": "src/firewall/wfp.h",
+      "git_blob": "8dea147b64ecb013fe165516d1eec42c62849e63",
+      "sha256": "53162b0026f549f954bd75a418cea0c3864d11938fca8826f271f798fa727ef1",
+      "size": 304
+    },
+    {
+      "project": "mullvad",
+      "path": "src/ioctl.cpp",
+      "git_blob": "5a4c2d6deffe40f387361f3753d9b0afbbc9ac1a",
+      "sha256": "902c2ef8da55b892caab7d682df7a96cfc89af8226228dbf946c3ee66a2d5e12",
+      "size": 38632
+    },
+    {
+      "project": "mullvad",
+      "path": "src/ioctl.h",
+      "git_blob": "060575ebf667b5d6cbf257095b6e55e194a9861f",
+      "sha256": "c4ad039be133772716128fcfbcdfa26c9568f138cea39fe11e4f818e2f5417dc",
+      "size": 1313
+    },
+    {
+      "project": "mullvad",
+      "path": "src/ipaddr.cpp",
+      "git_blob": "0a13d8336d50e344b359b958f96df95abbf63ef7",
+      "sha256": "e7bd08238ccdc6064a02facde9eabb173242d7c74881db7c8db6d4b88500f821",
+      "size": 746
+    },
+    {
+      "project": "mullvad",
+      "path": "src/ipaddr.h",
+      "git_blob": "64b9c59791a57a05b7f21dbbc34b37f3672ab3c2",
+      "sha256": "018bd8f5cbb24451f41fc4b317aa1b47d1ef6b8334fb08b6e3121ba2c818e635",
+      "size": 522
+    },
+    {
+      "project": "mullvad",
+      "path": "src/mullvad-split-tunnel.inf",
+      "git_blob": "b9dcac544552deec2c14a119eff1d9f733ef130f",
+      "sha256": "598eb9e9a40723d3d5bc59540f25d5a6795322329bb2937dafc8e29400c0009e",
+      "size": 1712
+    },
+    {
+      "project": "mullvad",
+      "path": "src/mullvad-split-tunnel.sln",
+      "git_blob": "4ed61efda28af0c90e0a12433e5fe9323cd6ea3b",
+      "sha256": "1ee92e6b0c65011cb8f8c67ec1131c84c7f1a1e5e2098919685d552dab7e5300",
+      "size": 1749
+    },
+    {
+      "project": "mullvad",
+      "path": "src/mullvad-split-tunnel.vcxproj",
+      "git_blob": "c72625cf931e2e39459aab91cef712409ec09e27",
+      "sha256": "cde4547efdc96387e9f50a884cd29779fb416880162b6b9139838d2c8f323fd9",
+      "size": 14845
+    },
+    {
+      "project": "mullvad",
+      "path": "src/mullvad-split-tunnel.vcxproj.filters",
+      "git_blob": "6059bc0a6a7f89e095031f297fa30bbece592f0a",
+      "sha256": "255a27483d7b8549eb4e617ab528beccdcf77203940684dfc6891dd8700e4679",
+      "size": 6383
+    },
+    {
+      "project": "mullvad",
+      "path": "src/mullvad-split-tunnel.vcxproj.user",
+      "git_blob": "4ff9ec3b0917f72691b420043edc0b80cd180fdf",
+      "sha256": "2dd568a133c908a498b7e64678754bfdcae308bd5d67af9f04a061e4e07b6ec2",
+      "size": 641
+    },
+    {
+      "project": "mullvad",
+      "path": "src/procbroker/context.h",
+      "git_blob": "a9139c29cadda78a208d374a12df4a9a56fc08fa",
+      "sha256": "854ee40e185461c15ebce86c76d73298bece42861e70ed9292e1b3d183658dc7",
+      "size": 283
+    },
+    {
+      "project": "mullvad",
+      "path": "src/procbroker/procbroker.cpp",
+      "git_blob": "3972d3a2e5c822943c994dca86338ac0d234a617",
+      "sha256": "b38042cc7c06e1c389d1c76a997aa5008c6eba0d98536931de47358d47f3fa45",
+      "size": 2729
+    },
+    {
+      "project": "mullvad",
+      "path": "src/procbroker/procbroker.h",
+      "git_blob": "327afe4126fe59e274ea730b4abf509c9f0a19c7",
+      "sha256": "508e5b37d8a39b8a818360e0d57b2abca1d4f0b8aeec7f38dbeb56b976b6957b",
+      "size": 712
+    },
+    {
+      "project": "mullvad",
+      "path": "src/procmgmt/callbacks.h",
+      "git_blob": "b44fe522280f4245b7f8263d4524555695170ea6",
+      "sha256": "e79957de18885e701270d2ed3d39111c79b45a27534b83319166fc7e4852bb62",
+      "size": 261
+    },
+    {
+      "project": "mullvad",
+      "path": "src/procmgmt/context.h",
+      "git_blob": "6b73170b480307dec5cf6b0600c0d375ee19e7d6",
+      "sha256": "bfa221477252f93768e8868fd736ca6c7ff23efc7df27ca2376e972a78332962",
+      "size": 650
+    },
+    {
+      "project": "mullvad",
+      "path": "src/procmgmt/procmgmt.cpp",
+      "git_blob": "47e2354bca4d5a1a95571a44f0303d2cdbaf918e",
+      "sha256": "80dbe6c29a6b7dd515c127db7bbadf25b0a91e6d8065caddb18b2a1dd06456d4",
+      "size": 14525
+    },
+    {
+      "project": "mullvad",
+      "path": "src/procmgmt/procmgmt.h",
+      "git_blob": "9f58c8d027fbf5372e4b258f4de5bc6fa363aa8b",
+      "sha256": "22fece08dcfb282bc29d881403670f507f09295fe9f6a9edfcfdc04aad032ec7",
+      "size": 880
+    },
+    {
+      "project": "mullvad",
+      "path": "src/procmon/context.h",
+      "git_blob": "a9a2c992f159a2bf3638df868985fed6895f02d0",
+      "sha256": "571bf0306ab9a4e104a6d7a7db9a8e01a01ab6847d20a4983ae80bc4ed442330",
+      "size": 910
+    },
+    {
+      "project": "mullvad",
+      "path": "src/procmon/procmon.cpp",
+      "git_blob": "c4bc121ea4332e23e6db9d3ed5031f5888cb5f44",
+      "sha256": "db7a59de0c69e077f5b29eea535ff804a61a9fb4ee56695fb3cfbcd498a166a3",
+      "size": 9537
+    },
+    {
+      "project": "mullvad",
+      "path": "src/procmon/procmon.h",
+      "git_blob": "daf55cd04ef160f979c89e60d3a94e493d521dcb",
+      "sha256": "515cab20d2caac7562955fbfd38befefd45ff8b582132ff7b43c4dcede17610c",
+      "size": 807
+    },
+    {
+      "project": "mullvad",
+      "path": "src/public.h",
+      "git_blob": "549553022f68130e475f33609bfa093f4de4b554",
+      "sha256": "a47e494ff8a9d4b0c165076237418800fba95de9ae841b7bce172815e01cfbb0",
+      "size": 213
+    },
+    {
+      "project": "mullvad",
+      "path": "src/resource.rc",
+      "git_blob": "e4a8d515ba233fb58c7308331a927a0c5c6f87e3",
+      "sha256": "df2ea0b2650e499437ddb831493e18bb312c49245afcb809bfb1a0d32df934cd",
+      "size": 1089
+    },
+    {
+      "project": "mullvad",
+      "path": "src/scripts/clean-driver-package.bat",
+      "git_blob": "a773e039de6cbd5a452d9dee2ff13ba3a4ff4ccb",
+      "sha256": "c790adf3ddd31e91529d7232d293404b4d6091e5b3979f4a270ae342eca0dd28",
+      "size": 496
+    },
+    {
+      "project": "mullvad",
+      "path": "src/scripts/custom-stampinf.bat",
+      "git_blob": "74a981302a49f6c4d6a2da93d4c64ae37f5f846a",
+      "sha256": "73081f33aa41f4454b538454235f56483ad615cfc5436803cd7d33cf4d288a0a",
+      "size": 1679
+    },
+    {
+      "project": "mullvad",
+      "path": "src/scripts/fixup-driver-package.bat",
+      "git_blob": "94e50bd57311c9932db5b8b2d5eb8294865582d1",
+      "sha256": "72c06c2991f8c5b70f111b05b0d9cc1c1eb801b95b0270b8981dc9b575da879a",
+      "size": 663
+    },
+    {
+      "project": "mullvad",
+      "path": "src/trace.h",
+      "git_blob": "e83c41000ce6c726629487c2fa128c2c6893fcc1",
+      "sha256": "24c57ffd987639375221c66ff0632d5bf07f00e1250b73bac7810cd94239d847",
+      "size": 1357
+    },
+    {
+      "project": "mullvad",
+      "path": "src/util.cpp",
+      "git_blob": "8c668f0fe1f6965a6230b4f0ee825d2bc6c9672f",
+      "sha256": "1274ff32c27f7e71718aef5f27e8e297fbf442c222053f0b28db91fd9372300e",
+      "size": 5811
+    },
+    {
+      "project": "mullvad",
+      "path": "src/util.h",
+      "git_blob": "1fa08644632a1e9b188a34c37a1d66991a2d6be7",
+      "sha256": "b82b2fae7fdad516d30eb7ca81a3f46694cc6e496d9541778870eb479a59becd",
+      "size": 1999
+    },
+    {
+      "project": "mullvad",
+      "path": "src/validation.cpp",
+      "git_blob": "f01e6ab004cadee2484abd6d73bc1db0230eb338",
+      "sha256": "05319951c3675b0abc2fd30daf1db8bd2c3349f405aac4a949ae47970ec045cc",
+      "size": 2894
+    },
+    {
+      "project": "mullvad",
+      "path": "src/validation.h",
+      "git_blob": "77cbf11161cbf941b3e6f96ea6c57bfafcfae218",
+      "sha256": "8c74a58d3e28e12e1c0d6a4f09d26babf7c8dc955b7d53112cb52d6a61d82256",
+      "size": 381
+    },
+    {
+      "project": "mullvad",
+      "path": "src/version.h",
+      "git_blob": "41d6bf37a2f30677ab45a4ba7a4b7b96f0df4fa2",
+      "sha256": "3e8d652c0594a4244ab3fabb338783fd13c062f1af0e3c1d7332afeab7d75a11",
+      "size": 138
+    },
+    {
+      "project": "mullvad",
+      "path": "src/win64guard.h",
+      "git_blob": "e87c3148b19f9e5ea23eb20788d00e7ccc1500de",
+      "sha256": "702adf29736ae1b3848d5ed5f8d8cbd357824ee39307f9ee15e4b840e9d6ebe0",
+      "size": 207
+    },
+    {
+      "project": "mullvad",
+      "path": "testing/proc.cpp",
+      "git_blob": "bf63b3be8de64aa1d4b3c4f3528ca197dc925056",
+      "sha256": "ea6ab8a4a0aa13601bb8c4edccf3a1c64a155026940e9020a90b9338ee6d543d",
+      "size": 6079
+    },
+    {
+      "project": "mullvad",
+      "path": "testing/proc.h",
+      "git_blob": "f6530026631bbf4667ed91dec861c8135c75620e",
+      "sha256": "ab4dc9ae1ed9acea45d2dfe33462021b432c07fb760d11ce0263a1d781edba9a",
+      "size": 106
+    },
+    {
+      "project": "mullvad",
+      "path": "testing/stconsole.cpp",
+      "git_blob": "c19e177fbb76e1ce4770be9e0953e87612c57833",
+      "sha256": "759052e3126c374349d61b96cb19ee773a5dbdd02e597640291d21d9f381e60e",
+      "size": 22035
+    },
+    {
+      "project": "mullvad",
+      "path": "testing/stconsole.sln",
+      "git_blob": "1b4bae065ca4e0fce194f7ba0161281326eec6d9",
+      "sha256": "5b73a4b68ea2b3a6fd01d599939a03f3fc164483eb7c18d1b702b2708f37093e",
+      "size": 1406
+    },
+    {
+      "project": "mullvad",
+      "path": "testing/stconsole.vcxproj",
+      "git_blob": "f8b795c7c1c24e292d621c0d705804047cb07e9c",
+      "sha256": "2508e00f0dcf2451589529c0c2566edd51a9b586349ee440b3f45ac4cf546dc9",
+      "size": 11646
+    },
+    {
+      "project": "mullvad",
+      "path": "testing/stconsole.vcxproj.filters",
+      "git_blob": "867ed1bb786b2f04361a0de4ce1954ed1fad73a1",
+      "sha256": "21195e18cc7f3297ed99b6f16de7ad0c0f8e954f8f0d53634868a8a0aab2e3a2",
+      "size": 313
+    },
+    {
+      "project": "mullvad-app",
+      "path": "LICENSE.md",
+      "git_blob": "2a99aeee332d088bae1804e66f78028bdc115013",
+      "sha256": "8951bda6e616df7418ff3f80d9699f96da704df64f3bc9f0d5bb75a103680456",
+      "size": 34913
+    },
+    {
+      "project": "mullvad-app",
+      "path": "docs/security.md",
+      "git_blob": "40dac896dac4a6cf711990a969e4ce177d937866",
+      "sha256": "e7bfec0cdce733ccd1a2da1498430ca1b15142b7b4e402b20ae7140a1ff46861",
+      "size": 21413
+    },
+    {
+      "project": "mullvad-app",
+      "path": "docs/split-tunneling.md",
+      "git_blob": "9c2ef730d7dad2ed0eddd21bdfb61a19e01427c2",
+      "sha256": "9c91965645aabca91666d24b8b93b0b18131adcbedb6b158f2b49cd055e790ff",
+      "size": 5002
+    },
+    {
+      "project": "mullvad-app",
+      "path": "talpid-core/src/firewall/windows/hyperv.rs",
+      "git_blob": "a1ae83d7f3371a00af0603de8174502875c43af3",
+      "sha256": "5701b7f51a9c2740855ed75245f1a104498076963fbfe5400f8aefe6bbc92415",
+      "size": 5694
+    },
+    {
+      "project": "mullvad-app",
+      "path": "talpid-core/src/firewall/windows/mod.rs",
+      "git_blob": "646cd99c14fa77ca29ea9ec8bda330166a52f64c",
+      "sha256": "7f7203072f0bccda607c8702fbdb2da0b20ba4d61e380b64ee2b08b1e291927e",
+      "size": 13298
+    },
+    {
+      "project": "mullvad-app",
+      "path": "talpid-core/src/split_tunnel/windows/driver.rs",
+      "git_blob": "fcda886e221f9016fc29890e5cb268e9c5dd0354",
+      "sha256": "34e01b291bc82b4b9ae075c6a499e49bdbc43ddd6ab3be4b74d8da1598dfb115",
+      "size": 35510
+    },
+    {
+      "project": "mullvad-app",
+      "path": "talpid-core/src/split_tunnel/windows/mod.rs",
+      "git_blob": "bf90e69df140c2b7e63165ccb8a3a9783b0cdc91",
+      "sha256": "4dbe13cf0dab9f702e8d2b5bbed2cc4676ab39370ff02a9a734be648cc2e903d",
+      "size": 44294
+    },
+    {
+      "project": "mullvad-app",
+      "path": "talpid-core/src/split_tunnel/windows/path_monitor.rs",
+      "git_blob": "5800af72a794741c7fb01ba84e120e53aa7eaa60",
+      "sha256": "5887772e946041232de1512ea72d71d839ddf4494de0c3d0f3a174b261c50585",
+      "size": 27959
+    },
+    {
+      "project": "mullvad-app",
+      "path": "talpid-core/src/split_tunnel/windows/service.rs",
+      "git_blob": "a9bdc071e9efb1dbcd01720ccaeeea2eeb64da36",
+      "sha256": "834da86c49e1e65f2cf62dae0e5f111ef203f5f66fefa0a1c4c8f0621750aeae",
+      "size": 7090
+    },
+    {
+      "project": "mullvad-app",
+      "path": "talpid-core/src/split_tunnel/windows/volume_monitor.rs",
+      "git_blob": "36bfcbe1e1139277c4e078d46cdaabc8834de099",
+      "sha256": "b75cfb2bc19f9aaaf1716fc96804a4f63037069f27276629eaf3797f872b2df4",
+      "size": 6914
+    },
+    {
+      "project": "mullvad-app",
+      "path": "talpid-core/src/split_tunnel/windows/windows.rs",
+      "git_blob": "cf35d5ed0b28b71aaebada8f86497cb6fd0dda87",
+      "sha256": "47a6fbc02e7ea27614c67180c487910ba7eb86ea1e796f6cb26ad797f3ca0516",
+      "size": 6852
+    },
+    {
+      "project": "pia",
+      "path": "PiaWFPCallout/DnsFlows.c",
+      "git_blob": "7e80c977b7c06f6a90e53c7e065f12986eb64d68",
+      "sha256": "2cfd70c41e0aab9fb50d747bf5f13604e61e8ef9eb768c3e5ea7101705d640a9",
+      "size": 15067
+    },
+    {
+      "project": "pia",
+      "path": "PiaWFPCallout/DnsFlows.h",
+      "git_blob": "f8d8f576cda4d82c24240962ef2fdfb13645f6e8",
+      "sha256": "04709f094464859dfd12004f1bb1d8e590b4ba8f79d63ce2e6bb76698dc3d1a8",
+      "size": 4865
+    },
+    {
+      "project": "pia",
+      "path": "PiaWFPCallout/Driver.c",
+      "git_blob": "52327e18bfb0ef37d0e05b515e63bd423c40835d",
+      "sha256": "000257a50b4ede5e46d6bd76e406c8209bfade0e9e7c5fa06dd7aa8ddc7032f1",
+      "size": 58703
+    },
+    {
+      "project": "pia",
+      "path": "PiaWFPCallout/PiaWFPCallout.inf",
+      "git_blob": "631b5ebd3dcc53f6fc19f284083b4b8d3d10d6eb",
+      "sha256": "2b1f39ab1c9c5af9fd25be10ac00ee3ca1830f2e3e9362b0fa370ae9fec2b060",
+      "size": 1626
+    },
+    {
+      "project": "pia",
+      "path": "PiaWFPCallout/PiaWFPCallout.vcxproj",
+      "git_blob": "9706778035743b52d539ea2fdac6b76e21d8e95a",
+      "sha256": "33e3a51d481155b6e75770b20c657f129980e4acf45a2adf26af5fd62adaf649",
+      "size": 7049
+    },
+    {
+      "project": "pia",
+      "path": "README.md",
+      "git_blob": "3fdcaa8018cca33aff36465a80a05b9c5290adf6",
+      "sha256": "984124f6013a96da42fb8aab6a2f5c3c33dd78a98553889ab5f366ec25505e0a",
+      "size": 839
+    },
+    {
+      "project": "portmaster",
+      "path": ".github/workflows/kext.yml",
+      "git_blob": "e1a2bbb99d036ed31d3e453d3f16b4d0af711792",
+      "sha256": "2968a0dea5afdd1cce80ad25bd3b830bd9482faa97c3d9013a38cadd5a8d2b16",
+      "size": 937
+    },
+    {
+      "project": "portmaster",
+      "path": "Earthfile",
+      "git_blob": "0de1a9dcc7c70ede03cc2a85193ae1c098ef41af",
+      "sha256": "1982f419690459b908f5d31f1efa7347983d465500d56e323940278b8827bdb8",
+      "size": 28059
+    },
+    {
+      "project": "portmaster",
+      "path": "LICENSE",
+      "git_blob": "f288702d2fa16d3cdf0035b15a9fcbc552cd88e7",
+      "sha256": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986",
+      "size": 35149
+    },
+    {
+      "project": "portmaster",
+      "path": "README.md",
+      "git_blob": "81498a1027ce9470cc90f92aa40789753693f993",
+      "sha256": "cd7fefb3872b5caa2cf60bf0aa8a54c7ed67b964330ea67ccc8755a127045fb3",
+      "size": 5324
+    },
+    {
+      "project": "portmaster",
+      "path": "service/firewall/interception/windowskext2/packet.go",
+      "git_blob": "23c29edf57b6896076d3514b771028f5dfc7b3f1",
+      "sha256": "0b49a9b66d174ae471b72b58392db0aa2149411bf12c8bba2404b1f8c485b2a6",
+      "size": 3982
+    },
+    {
+      "project": "portmaster",
+      "path": "service/firewall/packet_handler.go",
+      "git_blob": "03d98ded04ada724174eea728c35c95d771bfbc1",
+      "sha256": "79900eaff2100f44df9dcf67c09cd90839562e5037ddff1dedc88710b0157931",
+      "size": 30520
+    },
+    {
+      "project": "portmaster",
+      "path": "service/firewall/split-tunnel.go",
+      "git_blob": "03ca281b9dfd7bab370cecdd1d796b0eb29c2e44",
+      "sha256": "75f95208a7d4f9496677247c6c9ff684973922d2ce4ffcaa5700c0937f320413",
+      "size": 3383
+    },
+    {
+      "project": "portmaster",
+      "path": "service/nameserver/nameserver.go",
+      "git_blob": "f92b448d5de3b6534726d7f8c9205940e00caf2c",
+      "sha256": "1d3706bdc32cb3905c3da288e7cb2a3b4c659b903a0232a6d2835fed1ebb9bbf",
+      "size": 14261
+    },
+    {
+      "project": "portmaster",
+      "path": "service/process/profile.go",
+      "git_blob": "5b3de094562436aad778b1263456efd49f9ec2ea",
+      "sha256": "b8316cb6332a2e8a06a521352f8e613f2cd9e8849768bac89792b656f449f09a",
+      "size": 5922
+    },
+    {
+      "project": "portmaster",
+      "path": "service/splittun/config.go",
+      "git_blob": "941e73cc6cd95dadd3f668963b297a244ded708c",
+      "sha256": "84022c333e82217f1f41b61ed341fd7660e5f1021acde973cfaabcb9e0ae9066",
+      "size": 920
+    },
+    {
+      "project": "portmaster",
+      "path": "service/splittun/module.go",
+      "git_blob": "0990a653a20e4d889ab549c7003592833b1dc357",
+      "sha256": "2ed7e8103c185c1fe6f96e542e67bca07ddf977743c614d781d77ffe4e229523",
+      "size": 2156
+    },
+    {
+      "project": "portmaster",
+      "path": "service/splittun/proxies.go",
+      "git_blob": "9bbe31190bb5ebd253a7a4c36c563a5afea4c9b6",
+      "sha256": "c986d2d0a18d591e730e004b83dad25efb90c69725f87ff22563cb0d97a00b3b",
+      "size": 4166
+    },
+    {
+      "project": "portmaster",
+      "path": "service/splittun/proxy/README.md",
+      "git_blob": "92c31b78e64c5f9cd0961382289e86040813c67d",
+      "sha256": "2d2fa376f0c78e9f6201eb53b6e81bc1becf531436ea43a8f2c626eba0302da7",
+      "size": 9941
+    },
+    {
+      "project": "portmaster",
+      "path": "service/splittun/proxy/bench_test.go",
+      "git_blob": "cd55e6c7485f4cc5883c5de92f4eaf680442225e",
+      "sha256": "a6af20f7c0bc5e062e3887bd35b6abafabc41f11a726f3926278a105a306acfc",
+      "size": 4777
+    },
+    {
+      "project": "portmaster",
+      "path": "service/splittun/proxy/bind_linux.go",
+      "git_blob": "dc7d17f4cf42538f80adb835a0d22e0c1ff45433",
+      "sha256": "21bfec02a5f5b0b9d484515a7e6c75b7228156062df7bd9a9b79c04c2b13a800",
+      "size": 1006
+    },
+    {
+      "project": "portmaster",
+      "path": "service/splittun/proxy/bind_other.go",
+      "git_blob": "de439c26fa2941ab0fc79d64facb1747a352037e",
+      "sha256": "df24e35c30fd1561757d90b740d4624e71ec24dad609ecde2a363d7922bdb8a1",
+      "size": 236
+    },
+    {
+      "project": "portmaster",
+      "path": "service/splittun/proxy/cache.go",
+      "git_blob": "8943337ae4af3ec31774d5b4b9880fc7cbdd0410",
+      "sha256": "9b52fa86c6b91aafc065a3652ffeeea3004e7d9ca976cfbc37000d733658e758",
+      "size": 8214
+    },
+    {
+      "project": "portmaster",
+      "path": "service/splittun/proxy/common.go",
+      "git_blob": "71beb02fd307b6c798b2de2532805db5c2fcfcb2",
+      "sha256": "82c1430a7c25d67f7eab936adfa1588f09787182519581e3f2c8fb17dc39bb8d",
+      "size": 4709
+    },
+    {
+      "project": "portmaster",
+      "path": "service/splittun/proxy/proxy_test.go",
+      "git_blob": "d646923268fcc09cbba15b6a48b0acc197f50794",
+      "sha256": "382b53e3e7ae190ea0eddfb028474acc6ba5029baabbbbc1ba235fae22b95fe7",
+      "size": 14604
+    },
+    {
+      "project": "portmaster",
+      "path": "service/splittun/proxy/tcp_proxy.go",
+      "git_blob": "00b571d1a151966220ffc32a4636eaafe0363e9e",
+      "sha256": "2407326cc9974442763110132e2de94197ed6c36b3a913e68aac7373b97943cd",
+      "size": 10627
+    },
+    {
+      "project": "portmaster",
+      "path": "service/splittun/proxy/udp_proxy.go",
+      "git_blob": "cb02ce38400a23dde448c77a2a0406e3e9738073",
+      "sha256": "528a795cd88fd86b29b395b7baa50b5931d38da420741edba2fcecf19ee2fae6",
+      "size": 14561
+    },
+    {
+      "project": "portmaster",
+      "path": "service/splittun/requests.go",
+      "git_blob": "c93679627c10f6b9396008977589e1b99db4981d",
+      "sha256": "419ebb880fecbb16a509efc1971d51535c3046b094b54f0be7bad77280cd6b6d",
+      "size": 5958
+    },
+    {
+      "project": "portmaster",
+      "path": "windows_kext/Cargo.lock",
+      "git_blob": "29a6169a0f936a4da4a9d7980dded661747ec786",
+      "sha256": "f625aadf87263175b4995604a9f92ba44c19894784261f652cf688142ccb0e22",
+      "size": 11204
+    },
+    {
+      "project": "portmaster",
+      "path": "windows_kext/PacketFlow.md",
+      "git_blob": "38dccb403af69f3f4efb975a8b5357ada9f4e103",
+      "sha256": "6fc4018dd43233a837648fa0550b54d9f541bbe65dfbba8f0f0f2f3fb20cd396",
+      "size": 4692
+    },
+    {
+      "project": "portmaster",
+      "path": "windows_kext/PortmasterKext64.inf",
+      "git_blob": "1e3c5aae10c569490b42a1a1fc114f0075503662",
+      "sha256": "95587f525a53a9e36acc6cf276a83ffb819b229c725c435efb9610260c62f6e1",
+      "size": 1984
+    },
+    {
+      "project": "portmaster",
+      "path": "windows_kext/README.md",
+      "git_blob": "4d2628b9ec95d89d85fd38f03d99f4164b05e810",
+      "sha256": "d2875552008488aef5ce2d9af38e1388c09bfd8c4fad2824a5fd940cdbcf8f97",
+      "size": 2613
+    },
+    {
+      "project": "portmaster",
+      "path": "windows_kext/c_helper/c_helper.filters",
+      "git_blob": "29fc7ed4eb5db964435771136a8c833410460c4c",
+      "sha256": "37cd99ecc9a23c879762b790105217e2f61de8d53629c86abedad51d87415f46",
+      "size": 953
+    },
+    {
+      "project": "portmaster",
+      "path": "windows_kext/c_helper/c_helper.sln",
+      "git_blob": "134d688a7c2e70bf436930348b576547a5af8a28",
+      "sha256": "20ba7fa7a015660b96ef96662806e46311590b4679345d63b0d5ac6b105bd326",
+      "size": 2780
+    },
+    {
+      "project": "portmaster",
+      "path": "windows_kext/c_helper/c_helper.vcxproj",
+      "git_blob": "250c31093ac3ca1512cb0c1331dea668f9fba934",
+      "sha256": "0309a6156d9a7f5f1528f734b6111ca671f3e41108033686918fd72ef085e8a9",
+      "size": 10482
+    },
+    {
+      "project": "portmaster",
+      "path": "windows_kext/c_helper/helper.c",
+      "git_blob": "93e893e2ab620ef5d17fd1ce737479252776a441",
+      "sha256": "f8eaa98a8b9b29b80e1d8bae3dd57a473bf5e94c8766ae7fc72f978a947a4b7f",
+      "size": 3622
+    },
+    {
+      "project": "portmaster",
+      "path": "windows_kext/driver/.cargo/config.toml",
+      "git_blob": "0a58c1483cb7602e237ce3c7c98500a7a71b7e8d",
+      "sha256": "70ffd3ad39152401abdc651d6426292b9a96776aaec2fbf42ec1c7e57c3b6ca5",
+      "size": 76
+    },
+    {
+      "project": "portmaster",
+      "path": "windows_kext/driver/Cargo.lock",
+      "git_blob": "799de2422095a40af404bb89047538572ce61dc7",
+      "sha256": "ceb43150a9eb94a0457f1e74b5c76c3acfa7ec086720ed700922e4d4fa9d8c1f",
+      "size": 9717
+    },
+    {
+      "project": "portmaster",
+      "path": "windows_kext/driver/Cargo.toml",
+      "git_blob": "034627c0b0797c76b664243fae581d000c124461",
+      "sha256": "770b88caac7887c399dd139ec794a57ba26c7afb70b87a6c65c5867631cb25a7",
+      "size": 1138
+    },
+    {
+      "project": "portmaster",
+      "path": "windows_kext/driver/Makefile.toml",
+      "git_blob": "ee662237b55ec26e4a825103f1bb5369a04907e0",
+      "sha256": "e3a9ceed9562cdf162888ecec9b66d5ba85a4f048ecaf98a0f9f776e60df0f0b",
+      "size": 350
+    },
+    {
+      "project": "portmaster",
+      "path": "windows_kext/driver/README.md",
+      "git_blob": "63c8d58146e21f8f99b988b7e38768c0f534e5af",
+      "sha256": "ea7e674908601a3fc662727125649e4fda4594512baa2a3e594cdb340c63d833",
+      "size": 2970
+    },
+    {
+      "project": "portmaster",
+      "path": "windows_kext/driver/rust-toolchain",
+      "git_blob": "2bf5ad0447d3370461c6f32a0a5bc8a3177376aa",
+      "sha256": "2b92ea252be0fbc26f70317cdaa7b6411ea634b50d55338cd8c495e4dbf25d1d",
+      "size": 7
+    },
+    {
+      "project": "portmaster",
+      "path": "windows_kext/driver/src/ale_callouts.rs",
+      "git_blob": "32b695deeefc8929f4f070cccf973ddad04f529f",
+      "sha256": "86f97d426cd196da85b0be62099e8329080acaf9ff2881746e4cc63181d0898f",
+      "size": 21654
+    },
+    {
+      "project": "portmaster",
+      "path": "windows_kext/driver/src/array_holder.rs",
+      "git_blob": "077a2495731b19cd0fe7f22da3251fdb296e6aae",
+      "sha256": "8148966447800cf49da3bc6301497a05f3d0325198b6367b075d2fdfec80cb54",
+      "size": 542
+    },
+    {
+      "project": "portmaster",
+      "path": "windows_kext/driver/src/bandwidth.rs",
+      "git_blob": "0105ac72ea16d3b995997e4a28c63ef8f6c7412e",
+      "sha256": "f27a55c3f0ce31affa3c216ba1d669bd062588f0288d7dc45047b6730f0e8d5e",
+      "size": 9027
+    },
+    {
+      "project": "portmaster",
+      "path": "windows_kext/driver/src/callouts.rs",
+      "git_blob": "d49c7f071d1e8cf90b449a944b3bc845b364f4cc",
+      "sha256": "9e08106cdbb70e00a4c2e8c4be4e7526472d0c70d08455150cdd1050f4a70971",
+      "size": 7010
+    },
+    {
+      "project": "portmaster",
+      "path": "windows_kext/driver/src/common.rs",
+      "git_blob": "70c01b46b9b4762fc57bb344f73b6f20a7bea1ad",
+      "sha256": "84ae8cd878657614fa5e476284b461747dc36c4ec37e126278c32ac06946623f",
+      "size": 1788
+    },
+    {
+      "project": "portmaster",
+      "path": "windows_kext/driver/src/connection.rs",
+      "git_blob": "5db90094104fd77e0d0da6cf8e40dfcdec009741",
+      "sha256": "94b21e74e12b33fc5306c0780541a43ddbfde28dc24510fdd15c767db1f2a698",
+      "size": 15760
+    },
+    {
+      "project": "portmaster",
+      "path": "windows_kext/driver/src/connection_cache.rs",
+      "git_blob": "6499d6e8eec99a42d869756c64cb52670909b214",
+      "sha256": "18b5978f9942d198b0e064b23aaa37ba7684121a7b5fa11358e7ebd90a4108db",
+      "size": 4857
+    },
+    {
+      "project": "portmaster",
+      "path": "windows_kext/driver/src/connection_map.rs",
+      "git_blob": "45446cd227f5cb62cff18542db6b3113ab55d0c1",
+      "sha256": "79b7cac6c3ffc9a52a738e73d565024b17801d29cb82b14d2d381dd245e770f1",
+      "size": 7982
+    },
+    {
+      "project": "portmaster",
+      "path": "windows_kext/driver/src/device.rs",
+      "git_blob": "97747ad04f3ac4416c239b1c5d1c95781f68c99c",
+      "sha256": "2e7e16682200e311ad3d93b6d8e2276e87c02cf089cab1162041a85207fe190f",
+      "size": 16082
+    },
+    {
+      "project": "portmaster",
+      "path": "windows_kext/driver/src/entry.rs",
+      "git_blob": "f3c797c74bcc1f1d19ae0bb858b1556dce1244f6",
+      "sha256": "80437cd92019be7b0aa0238e73ab1f4ba41379bdc6c81045c8b7508744494348",
+      "size": 8242
+    },
+    {
+      "project": "portmaster",
+      "path": "windows_kext/driver/src/id_cache.rs",
+      "git_blob": "e8d4f509630753e39d42894a24063212c3354146",
+      "sha256": "30b4000a1df3efb0cd144f9e7338a0da2c83e1621d4e5caa5b10c7b2f79e064e",
+      "size": 3874
+    },
+    {
+      "project": "portmaster",
+      "path": "windows_kext/driver/src/lib.rs",
+      "git_blob": "188f085e8284a04166a2714349e98d9b49e64fdb",
+      "sha256": "e5f8864e64bec6ad119fcffbdfc1b38fd7c969f88fcd03472ebba3e34a6e80ac",
+      "size": 3744
+    },
+    {
+      "project": "portmaster",
+      "path": "windows_kext/driver/src/logger.rs",
+      "git_blob": "8eb0ce023daaab4c5f0319312669c9b92818a37c",
+      "sha256": "ec5f56435fa5f4b75295a3e71d4bd97f13bf96f0d4c7359ed8a9cc603c3e7cfd",
+      "size": 3661
+    },
+    {
+      "project": "portmaster",
+      "path": "windows_kext/driver/src/packet_callouts.rs",
+      "git_blob": "1d497146f47802becc9d10cf6dfc0eac65baf597",
+      "sha256": "2cbd893a9e0e14f71c212ea910fec8845c437bc6c8a07a0353050f961b69beed",
+      "size": 10848
+    },
+    {
+      "project": "portmaster",
+      "path": "windows_kext/driver/src/packet_util.rs",
+      "git_blob": "a895ec2229eae8653d348d456c6e704b3ff2c1ce",
+      "sha256": "294308c9e498baca86437b5a25750d108fbc2876641be5a9fbab4dd117dee4f6",
+      "size": 18092
+    },
+    {
+      "project": "portmaster",
+      "path": "windows_kext/driver/src/stream_callouts.rs",
+      "git_blob": "f0a0f0d047992a51ab67316a6234a7f361ad606c",
+      "sha256": "17de3007e77f73efd4c4f8d4d425421ced93cb69088176ff1ca1b13052c3862f",
+      "size": 6433
+    },
+    {
+      "project": "portmaster",
+      "path": "windows_kext/kextinterface/command.go",
+      "git_blob": "7d675fd9c16fcd4cd23cf0a1ff114995f7ab57f9",
+      "sha256": "a559354ab374c08435d7a413ca038fe31c086a59e696a5d984ce2971584f7f8f",
+      "size": 3424
+    },
+    {
+      "project": "portmaster",
+      "path": "windows_kext/kextinterface/info.go",
+      "git_blob": "a2f5cd91b0d967bdbc6bdfdedd3bd0cd45ec7f0d",
+      "sha256": "0ed4e20fb7eab583aaf00d08c724aa42e0fe6ce2fa45edb01be950120c3cf821",
+      "size": 8867
+    },
+    {
+      "project": "portmaster",
+      "path": "windows_kext/kextinterface/ioctl.go",
+      "git_blob": "89ae03926c3ec9e2d47d47f3201f9c4f2e76b5af",
+      "sha256": "44eb7c53676cf3831e3977bae304c660756caf31dd7da0832b48c62fd0cfb666",
+      "size": 810
+    },
+    {
+      "project": "portmaster",
+      "path": "windows_kext/kextinterface/kext.go",
+      "git_blob": "c9b61c7c87706fc40685c3b7a014bcb09a9bffb4",
+      "sha256": "8777a4df80f59ba5194470bf043be7d15f2ee6ddad6dd86a6254f2e1b4205854",
+      "size": 6842
+    },
+    {
+      "project": "portmaster",
+      "path": "windows_kext/kextinterface/kext_file.go",
+      "git_blob": "fac6c5cdd7a0141b63763734f4465cbe3796910e",
+      "sha256": "7922a3189a486f525f365809bd0f9e6f9a4d809fa5a21b6fc995235d39ab62d7",
+      "size": 3698
+    },
+    {
+      "project": "portmaster",
+      "path": "windows_kext/kextinterface/kext_file_test.go",
+      "git_blob": "7dbd4d99badbeed39433a113b2487a105a77c219",
+      "sha256": "59df67d76ffe1a0a8c89399a987e72b63434ea1db624a4da1466a7ea8f8ca67c",
+      "size": 192
+    },
+    {
+      "project": "portmaster",
+      "path": "windows_kext/kextinterface/protocol_test.go",
+      "git_blob": "35a5264df72c9b30e55b71c241373f1cafebe862",
+      "sha256": "7ba4721eaf2799931b26b8dd568a97e4fbb8cfa2645c37f14c85279c07737f68",
+      "size": 7335
+    },
+    {
+      "project": "portmaster",
+      "path": "windows_kext/kextinterface/version.txt",
+      "git_blob": "d51d52672fefd03199e28db4fff0e692204191e9",
+      "sha256": "3adf0b9c652c32319cae7890540fb48a0e8cd78b8cc48c519a0a523219c0b138",
+      "size": 13
+    },
+    {
+      "project": "portmaster",
+      "path": "windows_kext/link-dev.ps1",
+      "git_blob": "39ba4e3d3c7f512149b856f5f3ac359b71acb614",
+      "sha256": "d34d064ea0a66dcc3f89d8d66a7ffe1e3af63d684708deda61aab11bdcdf0f95",
+      "size": 1196
+    },
+    {
+      "project": "portmaster",
+      "path": "windows_kext/protocol/Cargo.lock",
+      "git_blob": "2ec5521977ea7db5c51b6fe990f2ab0365df5261",
+      "sha256": "141bc3d6e8ec93551fd631b2f76d0c55063d189665244351dd1f61fda206be17",
+      "size": 4800
+    },
+    {
+      "project": "portmaster",
+      "path": "windows_kext/protocol/Cargo.toml",
+      "git_blob": "a8e600db8b8c18db5d1cac1344b8293244d27143",
+      "sha256": "0dd02d2bc268a33504dde1030f0af388f4a3e4e63e2ad3d6f637853cd70cbe67",
+      "size": 382
+    },
+    {
+      "project": "portmaster",
+      "path": "windows_kext/protocol/README.md",
+      "git_blob": "2547f9882003b9470a8da315118b907620a1799c",
+      "sha256": "724bfd23c55532e350a9dc4c5a16fd8bc5ad1a0b4a87a3bd53d9f86845b10e0d",
+      "size": 1702
+    },
+    {
+      "project": "portmaster",
+      "path": "windows_kext/protocol/src/command.rs",
+      "git_blob": "80c2f3ce8253a9a485a59e963eef21b05eb5b822",
+      "sha256": "dc391da89d8953e4f52a574edca4abbcf61ad5ea503782fd6965083a7e48bb01",
+      "size": 4622
+    },
+    {
+      "project": "portmaster",
+      "path": "windows_kext/protocol/src/info.rs",
+      "git_blob": "cb0e7664c56fa50803de1d07aaf86f6b74ba055f",
+      "sha256": "3698c04dac2a492ace1912dc95a3179ba23f89f40fa5d06dca655ca3d1103f50",
+      "size": 15356
+    },
+    {
+      "project": "portmaster",
+      "path": "windows_kext/protocol/src/lib.rs",
+      "git_blob": "d4d09d51710918ad904b5f2f0b94197a1905d4b2",
+      "sha256": "8b472bbeb5a0e6a13ca74c9d3d75a855f7112e416c3390454a01608bee018e24",
+      "size": 84
+    },
+    {
+      "project": "portmaster",
+      "path": "windows_kext/release/Cargo.lock",
+      "git_blob": "0883f77ccee65efa74ae73ce7e8bbf165769da87",
+      "sha256": "74e81f62b0a5a45203b0d80f7e64a2b20acd3d660a935d623f4264665c863d53",
+      "size": 13814
+    },
+    {
+      "project": "portmaster",
+      "path": "windows_kext/release/Cargo.toml",
+      "git_blob": "966d966b13bbeb5e07f5512bcd75893e4265214b",
+      "sha256": "6ccd72226fca1c4afeb5c808c3d5f2a6c8c5831fd1efdade402d1a60ca6d1732",
+      "size": 335
+    },
+    {
+      "project": "portmaster",
+      "path": "windows_kext/release/README.md",
+      "git_blob": "d9e7692a3d25f8c2d360aee0a934f1661503004c",
+      "sha256": "ba2725c900c2a4c03394057e24687f46d2c342b1751351406d7c59627298e1db",
+      "size": 1282
+    },
+    {
+      "project": "portmaster",
+      "path": "windows_kext/release/src/main.rs",
+      "git_blob": "81bf1e812deedc0a696aad1b16eea4581f6a8f9e",
+      "sha256": "7f5f7992725b144bbd189dc26ad270411f361b099242a23ced48496f5a3ae1fb",
+      "size": 3774
+    },
+    {
+      "project": "portmaster",
+      "path": "windows_kext/release/templates/PortmasterKext.ddf",
+      "git_blob": "41732d222667ca99037a14b40f4ec450b2a6f401",
+      "sha256": "d4bd6a2bee5a2b0417529269889fda72dc450f4024d6ee98dfbd80dead0675df",
+      "size": 676
+    },
+    {
+      "project": "portmaster",
+      "path": "windows_kext/release/templates/PortmasterKext64.inf",
+      "git_blob": "d7d39022f4ef1b9774bb421928c430b875cf6199",
+      "sha256": "775139bbe53ffe75833c44adcbf1e5badd230afa7c800c8a030e9a3e17565d1b",
+      "size": 1871
+    },
+    {
+      "project": "portmaster",
+      "path": "windows_kext/release/templates/build_cab.ps1",
+      "git_blob": "055950b5455979d16e51650b1e4525e545067285",
+      "sha256": "45d16dd0feb1ba87da78a99494652740f2f8cf9d6209e1f1b1099de6a1cc7c8d",
+      "size": 2569
+    },
+    {
+      "project": "portmaster",
+      "path": "windows_kext/release/templates/version.rc",
+      "git_blob": "797a7d7e25eddba71b36e9bf5eda0182a42dfb18",
+      "sha256": "f8fd5720800d5210d5bbbef8a52122bc26c27f5e8f12f2a76f36e66743a73d69",
+      "size": 927
+    },
+    {
+      "project": "portmaster",
+      "path": "windows_kext/test/BUILD_DEBUG.md",
+      "git_blob": "23f53103e13945ce362577d423247a5da7b7ce04",
+      "sha256": "b6a8936d25f2c826274c29e9ac238b21bfb343b7a87239c5035e9dc7da3b32f2",
+      "size": 6325
+    },
+    {
+      "project": "portmaster",
+      "path": "windows_kext/test/README.md",
+      "git_blob": "e8ad85c6ec4693b9879bff3823d5876ef5779105",
+      "sha256": "84cb1b1b6259f254d798f6419dcba58596cf7bbd2e6ef5c51421c49f81c40241",
+      "size": 651
+    },
+    {
+      "project": "portmaster",
+      "path": "windows_kext/test/build_test.ps1",
+      "git_blob": "1be104753d479beace605cabc468e208123f6dbe",
+      "sha256": "6b49046911e6b36310a8f72a2cdc53daa7b96c45b5a86d99f3c12eae857e6f47",
+      "size": 4952
+    },
+    {
+      "project": "portmaster",
+      "path": "windows_kext/test_protocol.sh",
+      "git_blob": "b3b49641751d88ce60c183d1651bb84976c1708a",
+      "sha256": "7d20980ce00b22d5e8bcb83e4bbac5b9411d227bd1bff8f093b45aa7d1bf5285",
+      "size": 116
+    },
+    {
+      "project": "portmaster",
+      "path": "windows_kext/wdk/.cargo/config.toml",
+      "git_blob": "33806ae7fb3bf8a43ff484ee4d7dbd51b05e3e5f",
+      "sha256": "dc72dc2f9213e0bc55891c08c5963df0f11169384c8634238156e11e50766b99",
+      "size": 42
+    },
+    {
+      "project": "portmaster",
+      "path": "windows_kext/wdk/Cargo.lock",
+      "git_blob": "788225356ade832f9db85298f9912ed88567a8dc",
+      "sha256": "4ee04ca495e16744b005ad9c7eec39fe1141fbfa4f9f4a2b22b4272d9afd591c",
+      "size": 4282
+    },
+    {
+      "project": "portmaster",
+      "path": "windows_kext/wdk/Cargo.toml",
+      "git_blob": "0b85e05aeaf99e47b25ff4496e4cf5c9db4067f3",
+      "sha256": "83af63c685800876c21bdf80e057cf3e5c58e1b857dda4f30de0574fd3e35671",
+      "size": 906
+    },
+    {
+      "project": "portmaster",
+      "path": "windows_kext/wdk/README.md",
+      "git_blob": "4712225d6b852fd89b51d0291c20277d221f103d",
+      "sha256": "427ddc3264d3e47346603945a8f3b7c0191bcaa92edf188c2940980b2bdee450",
+      "size": 574
+    },
+    {
+      "project": "portmaster",
+      "path": "windows_kext/wdk/build.rs",
+      "git_blob": "884db1c1f37446fdb90279fc65bd51240d688ae1",
+      "sha256": "f3840310d44f1b3bb8f6c004f65a70d0e737cb5790c82a60e9f2a773c3f50b36",
+      "size": 407
+    },
+    {
+      "project": "portmaster",
+      "path": "windows_kext/wdk/rust-analyzer.cargo.target",
+      "git_blob": "ba09e424020c7d68cd70a0f21fe21deef37f9f33",
+      "sha256": "b8616d900e5165cdc066288852e6c1b100e78e5520260926a0f20f7e33f8e4f8",
+      "size": 22
+    },
+    {
+      "project": "portmaster",
+      "path": "windows_kext/wdk/rust-toolchain",
+      "git_blob": "2bf5ad0447d3370461c6f32a0a5bc8a3177376aa",
+      "sha256": "2b92ea252be0fbc26f70317cdaa7b6411ea634b50d55338cd8c495e4dbf25d1d",
+      "size": 7
+    },
+    {
+      "project": "portmaster",
+      "path": "windows_kext/wdk/src/allocator.rs",
+      "git_blob": "f8767b8aaee245ea34a9521a1d1d019faee988b0",
+      "sha256": "4145e457e361ff23590db276b20df2bc0e56f81d572a0a8dd72582b87ea61be5",
+      "size": 2614
+    },
+    {
+      "project": "portmaster",
+      "path": "windows_kext/wdk/src/attributes.rs",
+      "git_blob": "2ee3fab9904b60432b5805b407292b2a1f0535e1",
+      "sha256": "4354b0473489219d55182daa75cbef66afd13fa973a8b08d88123fbc6d1890b6",
+      "size": 463
+    },
+    {
+      "project": "portmaster",
+      "path": "windows_kext/wdk/src/consts.rs",
+      "git_blob": "0d1d7eebb4141ce7c7eca9f17d72b67494b76d78",
+      "sha256": "40461ec5672299ac9bcb292d00a27e393c382868abe31eb41de8c1c766eadc79",
+      "size": 2581
+    },
+    {
+      "project": "portmaster",
+      "path": "windows_kext/wdk/src/debug.rs",
+      "git_blob": "6c3fdb4458bfac9829003a31e2ade9dfd79ea6da",
+      "sha256": "8343b3bee5359243e7db2e126491653594515218e3e23f7980f6c32f0dc6dc70",
+      "size": 690
+    },
+    {
+      "project": "portmaster",
+      "path": "windows_kext/wdk/src/driver.rs",
+      "git_blob": "97f08d6d5623d1b7d80f3974cf65b822111e98c1",
+      "sha256": "371443fea0937691dfac565984043db593cc8123c49bf41ba8623ba47a93bb4e",
+      "size": 2806
+    },
+    {
+      "project": "portmaster",
+      "path": "windows_kext/wdk/src/error.rs",
+      "git_blob": "e9d29008b5e1e3d92bb0f9f642e90ce38f9a6465",
+      "sha256": "2f0fff5abfb0801297f88c64d0572e0d31c43268c68ca26e57c959e1d590c479",
+      "size": 263
+    },
+    {
+      "project": "portmaster",
+      "path": "windows_kext/wdk/src/fast_mutex.rs",
+      "git_blob": "6068d5f24d281035824d1e75a5de54a4be9be5cc",
+      "sha256": "a74b7f2294cbcbfb4b6bff1c6e9eee42b528010cd0c66ad58fc712cf0e722855",
+      "size": 3887
+    },
+    {
+      "project": "portmaster",
+      "path": "windows_kext/wdk/src/ffi.rs",
+      "git_blob": "8e4fa9f10e0947cde67213346bb54106b6197908",
+      "sha256": "c8901965e783e4f77ca37e52924fa64794b649ae5db87069015d01d5c3050cd3",
+      "size": 22649
+    },
+    {
+      "project": "portmaster",
+      "path": "windows_kext/wdk/src/filter_engine/callout.rs",
+      "git_blob": "5651de1d708840cc44fc5f37669b69f7b6c3bab3",
+      "sha256": "5ff3c5048f16aea386e15fb606edcc4d5d2e996a81ec8e7d7992589b7611b8a1",
+      "size": 2621
+    },
+    {
+      "project": "portmaster",
+      "path": "windows_kext/wdk/src/filter_engine/callout_data.rs",
+      "git_blob": "60c18825f1b32cd889e0b0e8a0409a053e875430",
+      "sha256": "2e621d5970fa847a1ca9dc2f4050052a5c282c4da660fab6d22f2266f854a64e",
+      "size": 7438
+    },
+    {
+      "project": "portmaster",
+      "path": "windows_kext/wdk/src/filter_engine/classify.rs",
+      "git_blob": "6d5b9b0556795b75ac5fa967cb3eaf19005ac9c9",
+      "sha256": "ab5aa80be32bf1a81395a1ab54aa87fb6333a16a9d97b1507f1d5c7cb87e5d30",
+      "size": 3525
+    },
+    {
+      "project": "portmaster",
+      "path": "windows_kext/wdk/src/filter_engine/connect_request.rs",
+      "git_blob": "8ec068858f291cb327425156552087510a3e7a8c",
+      "sha256": "3c60f452f9390e228a33f4003f50211a2443ee2437d466d445c76ac5d28adfb4",
+      "size": 2404
+    },
+    {
+      "project": "portmaster",
+      "path": "windows_kext/wdk/src/filter_engine/ffi.rs",
+      "git_blob": "bf5fa36107f48fa6d1a235b3b1d13cc570a61e1c",
+      "sha256": "b587688509403fa7d969d736447b4d1acd1be53d40bfc63ff2f9671b3e221410",
+      "size": 8527
+    },
+    {
+      "project": "portmaster",
+      "path": "windows_kext/wdk/src/filter_engine/layer.rs",
+      "git_blob": "18216342c27a754f182cd3d64dc2fa30632226d9",
+      "sha256": "0a9e569a78dfc2ac21a607dd491ead09ab7a8b8b0b4d215e92595923836dccd7",
+      "size": 36506
+    },
+    {
+      "project": "portmaster",
+      "path": "windows_kext/wdk/src/filter_engine/metadata.rs",
+      "git_blob": "55b3b7de893fe6924f28f37b99e285f4f98efea1",
+      "sha256": "1a54c69e7eebd21533281c4107dbdfca1b149c924f1e080b53f63a714750b540",
+      "size": 5765
+    },
+    {
+      "project": "portmaster",
+      "path": "windows_kext/wdk/src/filter_engine/mod.rs",
+      "git_blob": "0405afba263c8ed0afe27c6bdc9cd2ca401bcc62",
+      "sha256": "393ad55339efd1e1df1750919fb7416f4708d955e05bcc207228a19e4c9d45d9",
+      "size": 7912
+    },
+    {
+      "project": "portmaster",
+      "path": "windows_kext/wdk/src/filter_engine/net_buffer.rs",
+      "git_blob": "90363b77a0df14a9c2b5e61273800301cb2cbaa9",
+      "sha256": "86b42bd8973abe248fb537981585d44427fab51f1896cd6145f0e9077b03e3ae",
+      "size": 11090
+    },
+    {
+      "project": "portmaster",
+      "path": "windows_kext/wdk/src/filter_engine/packet.rs",
+      "git_blob": "29a604037c52561e10f7a92bda8556b034b2db4e",
+      "sha256": "5da656eb99ecdae61955cce76614154b6553c125db025963863eba75626c5855",
+      "size": 13900
+    },
+    {
+      "project": "portmaster",
+      "path": "windows_kext/wdk/src/filter_engine/stream_data.rs",
+      "git_blob": "7f36ee90ae2844761203e59ee3ebff893dd5a46c",
+      "sha256": "b28fbb5a7d50d67a0b92b9e59a79615e05b88583284ba93d6c34459d9c8c32b1",
+      "size": 1676
+    },
+    {
+      "project": "portmaster",
+      "path": "windows_kext/wdk/src/filter_engine/transaction.rs",
+      "git_blob": "162cbcf12ca1ac5dc2d75fa102f32496ba5725a4",
+      "sha256": "b190835d17eb6e638fdce2257bd097a2663dfe7e478dfff764532c492d833e09",
+      "size": 2425
+    },
+    {
+      "project": "portmaster",
+      "path": "windows_kext/wdk/src/interface.rs",
+      "git_blob": "88970b56bbe54e1e279fdfdde49a8ca9abe372b3",
+      "sha256": "321dfa6e8fbc4bf49b582eb303f2741711b6854fda318fcfeb4f0e1b477cf28b",
+      "size": 2841
+    },
+    {
+      "project": "portmaster",
+      "path": "windows_kext/wdk/src/ioqueue.rs",
+      "git_blob": "8f7addfa5e9a8a0c8511e6dac544e9a8c8d455b5",
+      "sha256": "4b3586857254df5c104b4e355feb520f074b60c5966f5edf6909b2c8684102d0",
+      "size": 7562
+    },
+    {
+      "project": "portmaster",
+      "path": "windows_kext/wdk/src/irp_helpers.rs",
+      "git_blob": "ac2ffcd325324a4ca5a9f7a9140a2c32ebebb31c",
+      "sha256": "fb0933f26daa23bdce6d9254456eb3fb16deed51591427f98fb626cd222f537d",
+      "size": 7899
+    },
+    {
+      "project": "portmaster",
+      "path": "windows_kext/wdk/src/lib.rs",
+      "git_blob": "66b200969d52e20cae262114592acfc7073ce111",
+      "sha256": "12181ebe3088f836282829743cd650cd0f8b38d5f70a3e66dee011023bac66b1",
+      "size": 641
+    },
+    {
+      "project": "portmaster",
+      "path": "windows_kext/wdk/src/rw_spin_lock.rs",
+      "git_blob": "0548c3618849825424ff0e021a087c8a350557ab",
+      "sha256": "c6f024a501090ccc23f6039a1b82241798ac47fe1a8e496972ad331997de095e",
+      "size": 2322
+    },
+    {
+      "project": "portmaster",
+      "path": "windows_kext/wdk/src/spin_lock.rs",
+      "git_blob": "fd6802f7ebfbcc3d5b585769244ba3dbb256ecd3",
+      "sha256": "baf34a1b66ccb16fb1427922d3acdcc98f0cf9495e1cd133c4a37cab84d0406e",
+      "size": 1290
+    },
+    {
+      "project": "portmaster",
+      "path": "windows_kext/wdk/src/utils.rs",
+      "git_blob": "ccf10184d317102aaec3cd42a5e4c328a06edadc",
+      "sha256": "9446af47a69bf35f37ba1201471d1e79202a1ae4a6e247ddb7b765aed4a2a79f",
+      "size": 1926
+    },
+    {
+      "project": "v2rayn",
+      "path": "LICENSE",
+      "git_blob": "bfbc868f9dc0763253223289bf6ca0e44784f425",
+      "sha256": "c93d1d90b1111eae8bbc9824405d60186e0cc5f3e643d9feb3fa66e7629e7f17",
+      "size": 35134
+    },
+    {
+      "project": "v2rayn",
+      "path": "README.md",
+      "git_blob": "859167410b1dbedb1c46a24d596a9270221c806e",
+      "sha256": "2376917589f395da4282a134b1139b0082646c82cb4ef40eaa8b2a6034d5180d",
+      "size": 2924
+    },
+    {
+      "project": "v2rayn",
+      "path": "v2rayN/ServiceLib/Handler/Builder/CoreConfigContextBuilder.cs",
+      "git_blob": "abce5de69ff5afdfc7ce75b3f8e24c2fce446c4d",
+      "sha256": "2b5d30e5c2b16aa05872c46955c97f5f361b4302d9359946dcfa3e2f292b3f49",
+      "size": 21918
+    },
+    {
+      "project": "v2rayn",
+      "path": "v2rayN/ServiceLib/Models/Configs/ConfigItems.cs",
+      "git_blob": "4219b66ea685ce90116917816bc6cd9f3267807a",
+      "sha256": "e571a6726abeb9ff2063b48a37b07c8eaa680e2f249cf74a630db700f695869d",
+      "size": 8567
+    },
+    {
+      "project": "v2rayn",
+      "path": "v2rayN/ServiceLib/Services/CoreConfig/Singbox/SingboxInboundService.cs",
+      "git_blob": "ddca2f14305aa5b098ec5bb446b81f2dba725a22",
+      "sha256": "c57f71bcd4528ed8cc66beac4fb266a5ec3efbd90beb277f4c70884e0c5a242d",
+      "size": 3886
+    },
+    {
+      "project": "v2rayn",
+      "path": "v2rayN/ServiceLib/Services/CoreConfig/Singbox/SingboxRoutingService.cs",
+      "git_blob": "961178979dbd27a2931499345b16ea2f1bcf1e9f",
+      "sha256": "a806bdd6652f4287304ec40bb0aa247644eb56ac52e8e40704ab3fb814d0894f",
+      "size": 21819
+    },
+    {
+      "project": "v2rayn",
+      "path": "v2rayN/ServiceLib/Services/CoreConfig/V2ray/V2rayInboundService.cs",
+      "git_blob": "3035bbce3a34bb88a6ed2cb5f57d5fb016923282",
+      "sha256": "9f60d71949dc2579caebd6b098ef729e67255a54aeae181b0d68d2ab09ea1865",
+      "size": 7580
+    },
+    {
+      "project": "v2rayn",
+      "path": "v2rayN/ServiceLib/Services/CoreConfig/V2ray/V2rayRoutingService.cs",
+      "git_blob": "69dc963b112feea3981eb10efc5c1f9e8e35e430",
+      "sha256": "4c75484de36f8ecd7fead8ca8f2b966ef9e01bb5554f045f25454b39ca211f24",
+      "size": 9282
+    },
+    {
+      "project": "wireguard",
+      "path": "COPYING",
+      "git_blob": "5a31ec9bc893d3bf5358c0f84a5b5aec916c5b28",
+      "sha256": "fb2a821211c8d0022e3e630a126783b23b58c6dc21c1855154fc77c9c6452166",
+      "size": 1084
+    },
+    {
+      "project": "wireguard",
+      "path": "tunnel/firewall/blocker.go",
+      "git_blob": "ba7a32418e5078669979650026c662d62f39d383",
+      "sha256": "f1d90254538abf233998ab9e5d824d055deea6ab894bd28f100f6cf0e7524267",
+      "size": 3986
+    },
+    {
+      "project": "wireguard",
+      "path": "tunnel/firewall/helpers.go",
+      "git_blob": "4adedaf2b6fed31aa21dee135ae8224d5e1067d4",
+      "sha256": "43a3fb8b60ac6a8c91406170bd76e7e714932b547f5e8c90b0e5c480f66ee3a5",
+      "size": 3475
+    },
+    {
+      "project": "wireguard",
+      "path": "tunnel/firewall/mksyscall.go",
+      "git_blob": "3519fc232f224f0e6e816fa9dce376b1c1779257",
+      "sha256": "cbaa18412cb9a661041a62ee3c8a598fb83d87c411bdb60b1a43b06b4e1176a4",
+      "size": 227
+    },
+    {
+      "project": "wireguard",
+      "path": "tunnel/firewall/rules.go",
+      "git_blob": "ff083e98291d5a14716a4b68f8ec2c7fee477072",
+      "sha256": "c2bf0016dc09e56c8d2ad52b6ee9d5758681581c4cb431e65bab27e696b2e22b",
+      "size": 32970
+    },
+    {
+      "project": "wireguard",
+      "path": "tunnel/firewall/syscall_windows.go",
+      "git_blob": "b44c24d9fcff70659793e3ee3fc62b821824a3c0",
+      "sha256": "8b7f3cfa4907f93ea38bdf888a94ff788c467f5204d8efa79b09d0aa8fc4d65b",
+      "size": 2309
+    },
+    {
+      "project": "wireguard",
+      "path": "tunnel/firewall/types_windows.go",
+      "git_blob": "31cd1cf5d21119d4fea19ea26e2966947c39f581",
+      "sha256": "67b58c70ebbb213b5e17922294b739318404de73904a2a6ba72d362ffd635354",
+      "size": 14816
+    },
+    {
+      "project": "wireguard",
+      "path": "tunnel/firewall/types_windows_32.go",
+      "git_blob": "dc4ddeb509d9a76df40ed407aefa98783d1584c6",
+      "sha256": "e808b269b597ac95b9a120f8eb6fa3b121861ae98f60ed61a0e0c57066dc6198",
+      "size": 3175
+    },
+    {
+      "project": "wireguard",
+      "path": "tunnel/firewall/types_windows_64.go",
+      "git_blob": "176699f42d3ded3737add48333e39e1628586c22",
+      "sha256": "191666d97a49cf505c2343e64847ea7749e92ac4e62f399b224c0e76437563d4",
+      "size": 3118
+    },
+    {
+      "project": "wireguard",
+      "path": "tunnel/firewall/types_windows_test.go",
+      "git_blob": "f2a2901c75436eac1e7626156301980ef820b9cc",
+      "sha256": "1e99a09c94df84df8e63a5919272e852e86324ca471d4cc27d6c3a220c4add61",
+      "size": 15381
+    },
+    {
+      "project": "wireguard",
+      "path": "tunnel/firewall/zsyscall_windows.go",
+      "git_blob": "54ade0b0a73cc0dc7b79f831b8b725f0f5e38915",
+      "sha256": "884475f84b71d22b4d150bba062a9b12e6238c371ccbaafeac5b8c490b8f24b5",
+      "size": 4041
+    }
+  ]
+}
