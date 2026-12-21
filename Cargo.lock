@@ -7,5 +7,9 @@ name = "guard-config"
 version = "0.1.0"
 
 [[package]]
+name = "guard-driver-api"
+version = "0.1.0"
+
+[[package]]
 name = "guard-policy"
 version = "0.1.0"
