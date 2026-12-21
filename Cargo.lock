@@ -15,5 +15,12 @@ name = "guard-policy"
 version = "0.1.0"
 
 [[package]]
+name = "guard-vpn"
+version = "0.1.0"
+dependencies = [
+ "guard-policy",
+]
+
+[[package]]
 name = "guard-wfp"
 version = "0.1.0"

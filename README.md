@@ -4,6 +4,29 @@
 
 Windows traffic policy simulator. Experimental, no system protection. Run cargo test --workspace --locked --offline to test the model.
 
+## Что доступно из Git
+
+Из корня с Cargo.toml запустите автономные проверки. Нужны Python 3.11+ и Rust stable с поддержкой edition 2024. Внешних зависимостей Cargo нет.
+
+```powershell
+py -3 tools/test_reports.py
+py -3 tools/test_baseline.py
+cargo fmt --all -- --check
+cargo test --workspace --locked --offline
+cargo clippy --workspace --all-targets --locked --offline -- -D warnings
+cargo run --example demo --locked --offline
+```
+
+| Модуль | Граница проверки |
+|---|---|
+| guard-config | [Черновик и сравнение](docs/decisions/0005-config.md), без применения |
+| guard-policy | [Состояние и отзыв](docs/decisions/0006-transition.md) на подставных фактах |
+| guard-driver-api | [Запросы ABI v1](docs/decisions/abi-v1.md) в памяти |
+| guard-wfp | [Символическая схема](docs/decisions/wfp-layers.md), нет регистрации |
+| guard-vpn | [Проверка готовности](docs/decisions/0009-readiness.md) без проб сети |
+
+Результаты и ближайшая контрольная точка записаны в [STATUS.md](STATUS.md). План доступен в [PLAN.md](PLAN.md), требования в [SPEC.md](SPEC.md). Сторонние материалы перечислены в [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). Полная проверка происхождения и tools/driver_graph.py требуют локального комплекта. Ни один модуль не устанавливает и не загружает драйвер.
+
 ## Локальный комплект
 
 
