@@ -1,0 +1,127 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# Synthetic targets only. No Hyper-V, password dialog, remoting or build.
+$ErrorActionPreference = 'Stop'
+Set-StrictMode -Version Latest
+. "$PSScriptRoot/direct.ps1"
+
+$vmId = [guid]::NewGuid()
+$diskId = [guid]::NewGuid()
+$diskPath = 'D:\fixture\empty.vhdx'
+$target = @{ Name='fixture'; Id=$vmId; DiskId=$diskId; DiskPath=$diskPath }
+$vm = [pscustomobject]@{ Name='fixture'; Id=$vmId; State='Running'; Generation=2 }
+$hd = [pscustomobject]@{ VMId=$vmId; DiskNumber=$null; Path=$diskPath }
+$vhd = [pscustomobject]@{ DiskIdentifier=$diskId; Path=$diskPath; Size=160GB
+    Attached=$true; VhdType='Dynamic'; ParentPath=$null }
+$script:fault = ''
+$script:passed = 0
+function Get-VM { $vm }
+function Get-VMHardDiskDrive { $hd; if ($script:fault -eq 'extra') { $hd } }
+function Get-VHD { $vhd }
+function Get-VMFirmware { @{ SecureBoot='On' } }
+function Get-VMSecurity { @{ TpmEnabled=($script:fault -ne 'tpm') } }
+function Get-VMNetworkAdapter {
+    if ($script:fault -eq 'unknown') { throw 'query failed' }
+    if ($script:fault -eq 'nic') { 'disconnected' }
+}
+function Expect-Rejection([scriptblock]$Action) {
+    try { & $Action } catch { $script:passed++; return }
+    throw 'unexpected acceptance'
+}
+Assert-DirectVM @target
+$script:passed++
+foreach ($f in 'extra','tpm','unknown','nic') {
+    $script:fault = $f
+    Expect-Rejection { Assert-DirectVM @target }
+}
+$script:fault = ''
+$vm.State='Off'
+Expect-Rejection { Assert-DirectVM @target }
+$vm.State='Running'
+foreach ($key in 'Name','Id','DiskId','DiskPath') {
+    $bad=$target.Clone()
+    $bad[$key]=[guid]::NewGuid()
+    Expect-Rejection { Assert-DirectVM @bad }
+}
+$hd.DiskNumber=0
+Expect-Rejection { Assert-DirectVM @target }
+$hd.DiskNumber=$null
+$vhd.ParentPath='unexpected'
+Expect-Rejection { Assert-DirectVM @target }
+$vhd.ParentPath=$null
+Assert-DirectReport 'CHECKED stage=92 graph=44' $false
+$script:passed++
+Expect-Rejection { Assert-DirectReport 'CHECKED stage=92 graph=44' $true }
+Expect-Rejection { Assert-DirectReport "CHECKED stage=92 graph=44 exfil" $false }
+Expect-Rejection { Assert-DirectReport "CHECKED stage=92 graph=44$([char]10)" $false }
+# Local synthetic inventory. Fail before opening a payload or making a session.
+$dir = Join-Path ([IO.Path]::GetTempPath()) ('vg-fixture-' + [guid]::NewGuid().ToString('N'))
+[void](New-Item -ItemType Directory -Path $dir)
+$inventory = Join-Path $dir 'SHA256SUMS.txt'
+$archive = Join-Path $dir 'test.zip'
+try {
+    foreach ($entry in 'cargo/git/db/../extra','cargo/registry/cache/a:b','third_party/portmaster/LICENSE') {
+        $line = ('a'*64) + '  ' + $entry
+        [IO.File]::WriteAllText($inventory, $line)
+        $pin = (Get-FileHash -LiteralPath $inventory).Hash
+        Expect-Rejection { New-DirectArchive $dir $pin $archive }
+    }
+    Expect-Rejection { New-DirectArchive $dir ('0'*64) $archive }
+    if ([IO.File]::Exists($archive)) { throw 'Unexpected archive' }
+} finally {
+    [IO.File]::Delete($inventory)
+    [IO.Directory]::Delete($dir)
+}
+
+# Mock all transport operations and never evaluate a guest script block on the host.
+$script:trace = ''
+function New-DirectArchive { 'A'*64 }
+function Get-Credential { $script:trace+='prompt '; 'fixture' }
+function New-PSSession {
+    param($VMId, $Credential)
+    if ($VMId -ne $target.Id -or $Credential -ne 'fixture') { throw 'Target binding' }
+    $script:trace+='open '
+    if ($script:fault -eq 'foreign') { $VMId=[guid]::NewGuid() }
+    @{ VMId=$VMId; State='Opened' }
+}
+function Copy-Item {
+    param($LiteralPath,$ToSession,$Destination)
+    if ($ToSession.VMId -ne $target.Id -or !$Destination.EndsWith('\inputs.zip')) { throw 'copy' }
+    $script:trace+='copy '
+    if ($script:fault -eq 'late') { $script:fault='nic' }
+}
+function Invoke-Command {
+    param($Session, $ScriptBlock, $ArgumentList)
+    if ($Session.VMId -ne $target.Id) { throw 'Session identity' }
+    if ($script:trace.EndsWith('open ')) {
+        $script:trace+='profile '
+        if ($script:fault -eq 'profile') { throw 'profile unavailable' }
+        return ('C:\Temp\vg-' + $ArgumentList[0])
+    }
+    $script:trace+='check '
+    if ($script:fault -eq 'reply') { return "other" }
+    if ($script:fault -eq 'end') { $script:fault='nic' }
+    if ($ArgumentList[2]) { return ('BUILT helper=' + ('A'*64) + ' driver=' + ('B'*64)) }
+    'CHECKED stage=92 graph=44'
+}
+function Remove-PSSession { $script:trace+='close ' }
+$opts=@{Target=$target; Media='D:\fixture'; InventorySha256=('A'*64)}
+foreach ($case in 'nic','foreign','profile','late','reply','end','ok') {
+    $script:trace=''
+    $script:fault=$case
+    if ($case -eq 'ok') {
+        if ((Invoke-GuardDirect @opts) -cne 'CHECKED stage=92 graph=44') { throw 'report' }
+        $script:passed++
+    } else { Expect-Rejection { Invoke-GuardDirect @opts } }
+    $want = switch ($case) {
+        nic { '' }
+        foreign { 'prompt open close ' }
+        profile { 'prompt open profile close ' }
+        late { 'prompt open profile copy close ' }
+        default { 'prompt open profile copy check close ' }
+    }
+    if ($script:trace -ne $want) { throw "unexpected trace $case $script:trace" }
+}
+$script:trace=''
+if ((Invoke-GuardDirect @opts -ReviewedBuild) -cnotmatch '^BUILT ') { throw 'build report' }
+$script:passed++
+"Direct offline: $script:passed passed"
