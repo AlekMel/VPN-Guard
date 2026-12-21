@@ -9,7 +9,7 @@ pub struct Mock {
     trusted: Snapshot,
     last: u64,
     clock: u64,
-    prepared: bool,
+    prepared: Option<u64>,
     deadline: u64,
 }
 impl Mock {
@@ -21,7 +21,7 @@ impl Mock {
             trusted,
             last: 0,
             clock: 0,
-            prepared: false,
+            prepared: None,
             deadline: 0,
         }
     }
@@ -30,7 +30,7 @@ impl Mock {
     }
     pub fn restart(&mut self, session: u64) -> Result<()> {
         self.deadline = 0;
-        self.prepared = false;
+        self.prepared = None;
         if session <= self.session {
             return Err(Error::State);
         }
@@ -47,7 +47,7 @@ impl Mock {
         let r = decode(b)?;
         if now < self.clock {
             self.deadline = 0;
-            self.prepared = false;
+            self.prepared = None;
             return Err(Error::State);
         }
         self.clock = now;
@@ -69,21 +69,22 @@ impl Mock {
             return Ok(self.revision);
         }
         if r.revision != self.revision {
-            self.prepared = false;
+            self.prepared = None;
             self.deadline = 0;
             return Err(Error::State);
         }
         match r.command {
             Prepare(s) => {
                 self.deadline = 0;
-                self.prepared = s == self.trusted;
-                if !self.prepared {
+                self.prepared = None;
+                if s != self.trusted {
                     return Err(Error::Access);
                 }
+                self.prepared = Some(now.checked_add(3).ok_or(Error::State)?);
             }
             Commit(id) => {
                 self.deadline = 0;
-                if !core::mem::take(&mut self.prepared) || self.trusted.id != id {
+                if self.prepared.take().is_none_or(|until| now >= until) || self.trusted.id != id {
                     return Err(Error::State);
                 }
                 self.deadline = now.checked_add(3).ok_or(Error::State)?;
@@ -91,7 +92,7 @@ impl Mock {
             }
             RevokeAll => {
                 self.deadline = 0;
-                self.prepared = false
+                self.prepared = None
             }
             Renew(d) if self.active(now) && d > self.deadline && d - now <= 10 => self.deadline = d,
             Events { .. } => (),

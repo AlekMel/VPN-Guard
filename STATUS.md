@@ -71,3 +71,7 @@ tools/reports.py, tools/test_reports.py и lab/RUNBOOK.md. До исправле
 ### 2026-12-21 · P1.2 IN_PROGRESS · запоздалые ответы
 
 crates/guard-policy/src/transition.rs, tests/transitions.rs и docs/decisions/0006-transition.md. До изменения cargo test --locked --offline --test transitions вернул 101 (9/11). Для повтора с теми же ревизиями и старого продления не хватало привязки к исходной операции. После изменения и третьего теста пять проверок, py -3 tools/test_baseline.py и py -3 tools/test_driver_metadata.py вернули 0 (46 Rust, в том числе 12 переходов, 17 Python). Только модель с одним координатором, без реального IPC. Далее P1.3, разделение прав и восстановление подставного командного контура.
+
+### 2026-12-21 · P1.3 IN_PROGRESS · имитация службы
+
+Cargo.toml, Cargo.lock, crates/guard-service, crates/guard-driver-api/src/mock.rs, docs/decisions/abi-v1.md и README.md. Добавлены просмотр doctor без изменения состояния, разграничение клиента и координатора, журнал намерений в памяти и сверка ревизии при потере ответа. Два теста первоначально дали код 101 (4/6). Исправлены просроченная подготовка и повторная выдача после рестарта. Пять проверок, py -3 tools/test_baseline.py и py -3 tools/test_driver_metadata.py вернули 0 (52 Rust, 17 Python). Нет настоящего SCM, проверки Windows-токена, дискового журнала или системных вызовов. P1.4 зависит от сборки P0.2. Далее доступна автономная сверка свежести наблюдений P1.5.

@@ -22,6 +22,7 @@ cargo run --example demo --locked --offline
 | guard-config | [Черновик и сравнение](docs/decisions/0005-config.md), без применения |
 | guard-policy | [Состояние и отзыв](docs/decisions/0006-transition.md) на подставных фактах |
 | guard-driver-api | [Запросы ABI v1](docs/decisions/abi-v1.md) в памяти |
+| guard-service | [Модель команд и восстановления](docs/decisions/abi-v1.md) без регистрации службы |
 | guard-wfp | [Символическая схема](docs/decisions/wfp-layers.md), нет регистрации |
 | guard-vpn | [Проверка готовности](docs/decisions/0009-readiness.md) без проб сети |
 
