@@ -152,15 +152,41 @@ function Invoke-GuardDirect {
         $session = New-PSSession -VMId $Target.Id -Credential $credential -ErrorAction Stop
         $credential = $null
         if ($session.VMId -ne $Target.Id -or $session.State -ne 'Opened') { throw 'Wrong session' }
+        $phase = 'identity'
+        Assert-DirectVM @Target
+        $facts = @(Invoke-Command -Session $session -ScriptBlock {
+            $ErrorActionPreference = 'Stop'
+            $state = Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Setup\State'
+            $identity = [Security.Principal.WindowsIdentity]::GetCurrent()
+            $sid = $identity.User
+            $account = Get-LocalUser -SID $sid -ErrorAction Stop
+            $principal = [Security.Principal.WindowsPrincipal]::new($identity)
+            # A filtered admin token alone does not establish a standard account.
+            $adminSid = [Security.Principal.SecurityIdentifier]::new(
+                [Security.Principal.WellKnownSidType]::BuiltinAdministratorsSid, $null)
+            $admins = @(Get-LocalGroupMember -SID $adminSid -ErrorAction Stop)
+            if (!$admins.Count) { throw 'No local administrator inventory' }
+            $direct = @($admins | Where-Object { $_.SID -eq $sid })
+            [pscustomobject]@{
+                Ready = $state.ImageState -eq 'IMAGE_STATE_COMPLETE' -and
+                    (Test-Path -LiteralPath $env:USERPROFILE -PathType Container)
+                Local = $account.SID -eq $sid -and $account.PrincipalSource -eq 'Local' -and
+                    $account.Enabled -and $sid.Value -notmatch '-50[0-4]$'
+                Member = $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::User)
+                Admin = $direct.Count -gt 0 -or
+                    $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
+            }
+        } -ErrorAction Stop)
+        if ($facts.Count -ne 1) { throw 'Invalid identity response' }
+        foreach ($field in 'Ready','Local','Member','Admin') {
+            $value = $facts[0].$field
+            if ($value -isnot [bool] -or $value -ne ($field -ne 'Admin')) { throw 'Wrong account' }
+        }
         $phase = 'profile'
         Assert-DirectVM @Target
         $folder = Invoke-Command -Session $session -ArgumentList @($nonce) -ScriptBlock {
             param($Token)
             $ErrorActionPreference = 'Stop'
-            $state = Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Setup\State'
-            $sid = [Security.Principal.WindowsIdentity]::GetCurrent().User.Value
-            if ($state.ImageState -ne 'IMAGE_STATE_COMPLETE' -or $sid -match '-500$' -or
-                !(Test-Path -LiteralPath $env:USERPROFILE -PathType Container)) { throw 'Not prepared' }
             $dir = Join-Path $env:TEMP "vg-$Token"
             (New-Item -ItemType Directory -Path $dir -ErrorAction Stop).FullName
         } -ErrorAction Stop

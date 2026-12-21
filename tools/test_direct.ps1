@@ -102,6 +102,20 @@ function Invoke-Command {
     param($Session, $ScriptBlock, $ArgumentList)
     if ($Session.VMId -ne $target.Id) { throw 'Session identity' }
     if ($script:trace.EndsWith('open ')) {
+        $script:trace+='identity '
+        $facts=[pscustomobject]@{ Ready=$true; Local=$true; Member=$true; Admin=$false }
+        switch ($script:fault) {
+            'audit' { $facts.Ready=$false }
+            'online' { $facts.Local=$false }
+            'disabled' { $facts.Member=$false }
+            'admin' { $facts.Admin=$true }
+            'unknownAdmin' { $facts.Admin=$null }
+            'string' { $facts.Admin='false' }
+            'multi' { $facts }
+        }
+        return $facts
+    }
+    if ($script:trace.EndsWith('identity ')) {
         $script:trace+='profile '
         if ($script:fault -eq 'profile') { throw 'profile unavailable' }
         return ('C:\Temp\vg-' + $ArgumentList[0])
@@ -131,9 +145,9 @@ foreach ($case in 'nic','foreign','profile','late','reply','end','ok') {
     $want = switch ($case) {
         nic { '' }
         foreign { 'prompt open close ' }
-        profile { 'prompt open profile close ' }
-        late { 'prompt open profile probe hash pack copy close ' }
-        default { 'prompt open profile probe hash pack copy check close ' }
+        profile { 'prompt open identity profile close ' }
+        late { 'prompt open identity profile probe hash pack copy close ' }
+        default { 'prompt open identity profile probe hash pack copy check close ' }
     }
     if ($script:trace -ne $want) { throw "unexpected trace $case $script:trace" }
 }
@@ -151,8 +165,8 @@ foreach ($case in 'probeNic','mismatch','duplicate','afterHash','ok') {
     } else {
         Expect-Rejection { Invoke-GuardDirect -Target $target -ProbeOnly }
     }
-    $want = if ($case -eq 'probeNic') { 'prompt open profile probe close ' }
-            else { 'prompt open profile probe hash close ' }
+    $want = if ($case -eq 'probeNic') { 'prompt open identity profile probe close ' }
+            else { 'prompt open identity profile probe hash close ' }
     if ($script:trace -ne $want -or !$script:sample -or [IO.File]::Exists($script:sample)) {
         throw "unexpected probe state $case $script:trace"
     }
@@ -162,10 +176,16 @@ Expect-Rejection { Invoke-GuardDirect @opts -ProbeOnly -ReviewedBuild }
 if ($script:trace) { throw 'probe accepted a build' }
 $script:fault='mismatch'
 Expect-Rejection { Invoke-GuardDirect @opts -ReviewedBuild }
-if ($script:trace -ne 'prompt open profile probe hash close ') { throw 'failed probe reached bundle' }
+if ($script:trace -ne 'prompt open identity profile probe hash close ') { throw 'failed probe reached bundle' }
 $script:trace=''
 $script:fault=''
 $other=@{ VMId=[guid]::NewGuid(); State='Opened' }
 Expect-Rejection { Invoke-DirectProbe $other $target 'C:\fixture' }
 if ($script:trace) { throw 'foreign probe session' }
+foreach ($case in 'audit','online','disabled','admin','unknownAdmin','string','multi') {
+    $script:fault=$case
+    $script:trace=''
+    Expect-Rejection { Invoke-GuardDirect -Target $target -ProbeOnly }
+    if ($script:trace -ne 'prompt open identity close ') { throw "identity gate $case" }
+}
 "Direct offline: $script:passed passed"
