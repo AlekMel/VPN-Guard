@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["crates/guard-policy", "crates/guard-config", "crates/guard-driver-api"]
+members = ["crates/guard-policy", "crates/guard-config", "crates/guard-driver-api", "crates/guard-wfp"]
 exclude = ["third_party", "work", "kernel"]
 
 [workspace.package]
