@@ -30,3 +30,15 @@
 .env.*
 /docs/TZ.md
 /docs/ANCHORS.csv
+
+# Private VM storage and installation media
+*.vhd
+*.vhdx
+*.avhdx
+*.vmcx
+*.vmgs
+*.vmrs
+*.iso
+*.wim
+*.esd
+*.swm
