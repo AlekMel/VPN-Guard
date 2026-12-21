@@ -1,12 +1,20 @@
 // SPDX-License-Identifier: GPL-3.0-only
 use super::{Command::*, Error, Result, Snapshot, decode};
 
+#[derive(Default)]
+struct Reader {
+    session: u64,
+    last: u64,
+    clock: u64,
+}
+
 /// Test-only semantics. No device handle, system clock or authorization provider.
 pub struct Mock {
     session: u64,
     revision: u64,
     network: u64,
     trusted: Snapshot,
+    reader: Reader,
     last: u64,
     clock: u64,
     prepared: Option<u64>,
@@ -19,6 +27,7 @@ impl Mock {
             revision,
             network,
             trusted,
+            reader: Reader::default(),
             last: 0,
             clock: 0,
             prepared: None,
@@ -31,17 +40,40 @@ impl Mock {
     pub fn restart(&mut self, session: u64) -> Result<()> {
         self.deadline = 0;
         self.prepared = None;
-        if session <= self.session {
+        if session <= self.session.max(self.reader.session) {
             return Err(Error::State);
         }
         *self = Self::new(session, self.revision, self.network, self.trusted);
         Ok(())
     }
     pub fn read(&mut self, b: &[u8], now: u64) -> Result<u64> {
-        if !matches!(decode(b)?.command, Status | Events { .. }) {
+        let r = decode(b)?;
+        if !matches!(r.command, Capabilities | Status | Events { .. }) {
             return Err(Error::Access);
         }
-        self.call(b, now)
+        // Diagnostic reads have their own replay state. Never dispatch to the writer.
+        let reader = &mut self.reader;
+        if self.last == 0 || now < self.clock.max(reader.clock) || r.id <= reader.last {
+            return Err(Error::State);
+        }
+        if r.command == Capabilities {
+            if reader.session != 0 {
+                return Err(Error::State);
+            }
+            reader.session = self.session.checked_add(1).ok_or(Error::State)?;
+            reader.last = r.id;
+            reader.clock = now;
+            return Ok(reader.session);
+        }
+        if r.session != reader.session || r.network != self.network {
+            return Err(Error::State);
+        }
+        reader.last = r.id;
+        reader.clock = now;
+        if r.command != Status && r.revision != self.revision {
+            return Err(Error::State);
+        }
+        Ok(self.revision)
     }
     pub fn call(&mut self, b: &[u8], now: u64) -> Result<u64> {
         let r = decode(b)?;

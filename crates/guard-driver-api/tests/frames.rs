@@ -115,8 +115,9 @@ fn reader_and_forged_snapshot() {
     forged[64] = 2;
     assert!(d.call(&forged, 1).is_err());
     assert!(d.call(&golden(3), 1).is_err());
-    d.read(&golden(6), 1).unwrap();
-    d.read(&golden(7), 1).unwrap();
+    assert_eq!(d.read(&golden(1), 1), Ok(3));
+    d.read(&diagnostic(6), 1).unwrap();
+    d.read(&diagnostic(7), 1).unwrap();
     assert!(!d.active(1));
 }
 
@@ -138,4 +139,81 @@ fn revoke_and_restart_drop_rights() {
     d.restart(3).unwrap();
     assert!(!d.active(1));
     assert!(d.call(&golden(2), 2).is_err());
+}
+
+#[test]
+fn diagnostics_cannot_consume_writer_ids() {
+    let mut d = driver();
+    d.call(&golden(1), 1).unwrap();
+    // The control session is never a valid diagnostic handle.
+    assert_eq!(d.read(&golden(6), 1), Err(Error::State));
+    d.call(&golden(2), 1).unwrap();
+    d.call(&golden(3), 1).unwrap();
+    assert!(d.active(1));
+}
+
+#[test]
+fn stale_diagnostic_frame_cannot_revoke_a_lease() {
+    let mut d = driver();
+    for op in 1..=3 {
+        d.call(&golden(op), 1).unwrap();
+    }
+    assert_eq!(d.read(&golden(7), 2), Err(Error::State));
+    assert!(d.active(2));
+    assert_eq!(d.read(&golden(6), 0), Err(Error::State));
+    assert!(d.active(2));
+    assert!(!d.active(4));
+}
+
+fn diagnostic(op: u8) -> Vec<u8> {
+    let mut frame = golden(op);
+    frame[24] = 3;
+    frame
+}
+
+#[test]
+fn separate_reader_replay_and_restart() {
+    let mut d = driver();
+    assert_eq!(d.read(&golden(1), 1), Err(Error::State));
+    d.call(&golden(1), 1).unwrap();
+    assert_eq!(d.read(&golden(1), 1), Ok(3));
+    assert_eq!(d.read(&diagnostic(2), 1), Err(Error::Access));
+    assert_eq!(d.read(&diagnostic(6), 1), Ok(3));
+    assert_eq!(d.read(&diagnostic(6), 1), Err(Error::State));
+    let mut changed = diagnostic(7);
+    changed[16] = 6;
+    assert_eq!(d.read(&changed, 1), Err(Error::State));
+    d.call(&golden(2), 1).unwrap();
+    d.call(&golden(3), 1).unwrap();
+    assert_eq!(d.read(&diagnostic(7), 2), Err(Error::State));
+    assert!(d.active(2));
+    assert_eq!(d.restart(3), Err(Error::State));
+    assert!(!d.active(2));
+    d.restart(4).unwrap();
+    d.call(&golden(1), 3).unwrap();
+    assert_eq!(d.read(&golden(1), 3), Ok(5));
+    assert_eq!(d.read(&diagnostic(6), 3), Err(Error::State));
+}
+
+#[test]
+fn reader_cannot_advance_writer_clock_or_exhaust_writer_ids() {
+    let mut d = driver();
+    d.call(&golden(1), 1).unwrap();
+    d.call(&golden(2), 1).unwrap();
+    assert_eq!(d.read(&golden(1), 1), Ok(3));
+    let mut status = diagnostic(6);
+    status[16..24].copy_from_slice(&u64::MAX.to_le_bytes());
+    assert_eq!(d.read(&status, u64::MAX), Ok(3));
+    assert_eq!(d.call(&golden(3), 2), Ok(4));
+    assert!(d.active(2));
+    assert!(!d.active(5));
+}
+
+#[test]
+fn reader_session_cannot_wrap() {
+    let mut d = driver();
+    d.restart(u64::MAX).unwrap();
+    assert_eq!(d.call(&golden(1), 1), Ok(u64::MAX));
+    assert_eq!(d.read(&golden(1), 1), Err(Error::State));
+    assert_eq!(d.read(&diagnostic(6), 1), Err(Error::State));
 }
