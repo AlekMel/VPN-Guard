@@ -75,3 +75,7 @@ crates/guard-policy/src/transition.rs, tests/transitions.rs и docs/decisions/00
 ### 2026-12-21 · P1.3 IN_PROGRESS · имитация службы
 
 Cargo.toml, Cargo.lock, crates/guard-service, crates/guard-driver-api/src/mock.rs, docs/decisions/abi-v1.md и README.md. Добавлены просмотр doctor без изменения состояния, разграничение клиента и координатора, журнал намерений в памяти и сверка ревизии при потере ответа. Два теста первоначально дали код 101 (4/6). Исправлены просроченная подготовка и повторная выдача после рестарта. Пять проверок, py -3 tools/test_baseline.py и py -3 tools/test_driver_metadata.py вернули 0 (52 Rust, 17 Python). Нет настоящего SCM, проверки Windows-токена, дискового журнала или системных вызовов. P1.4 зависит от сборки P0.2. Далее доступна автономная сверка свежести наблюдений P1.5.
+
+### 2026-12-21 · P1.5 BLOCKED_ENV · срок наблюдения
+
+crates/guard-vpn/src/lib.rs, crates/guard-vpn/tests/readiness.rs и docs/decisions/0009-readiness.md. До исправления cargo test --locked --offline -p guard-vpn вернул 101. При замене сессии принималось наблюдение до начала нового права V. Добавлена проверка исходного окна и момента сбора. Пять проверок, py -3 tools/test_baseline.py, py -3 tools/test_driver_metadata.py и cargo build --workspace --locked --offline --release завершились с кодом 0. На хосте проверены 52 теста Rust и 17 Python, собраны 6 пользовательских библиотек без kernel. ВМ без ОС, P0.2 и системные испытания открыты, T01–T34 NOT_RUN. Далее нужны автономные носители для P0.2 и отдельная лаборатория для P0.3. Допуска P2 нет.

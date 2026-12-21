@@ -5,7 +5,7 @@
 use guard_policy::flow::{
     Class, FlowProof, Grant, Identity, LinkKey, Observation, Role, TransportGrant,
 };
-use guard_policy::transition::{Control, Fault, Processes};
+use guard_policy::transition::{Control, Fault, Processes, ProofWindow};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Tun<'a> {
@@ -29,6 +29,8 @@ pub struct Evidence<'a> {
     pub dns: Option<LinkKey>,
     pub barrier: bool,
     pub conflict: bool,
+    /// Captured with route, probe and DNS results, independently of the current transport.
+    pub window: ProofWindow,
     pub observed_at: u64,
     pub valid_until: u64,
 }
@@ -110,6 +112,9 @@ pub fn assess<const N: usize>(
         .map_err(Reason::Transport)?;
     if result != Class::Transport {
         return Err(Reason::Transport(Fault::Endpoint));
+    }
+    if e.window != p.transport.window || c.check(e.window, e.observed_at).is_err() {
+        return Err(Reason::Stale);
     }
     if e.route != Some(l) {
         return Err(Reason::WrongRoute);

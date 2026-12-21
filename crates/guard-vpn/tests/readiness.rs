@@ -112,6 +112,7 @@ fn readiness_requires_all_channels_and_current_proofs() {
         dns: Some(link),
         barrier: true,
         conflict: false,
+        window: f.window,
         observed_at: 5,
         valid_until: 12,
     };
@@ -152,6 +153,39 @@ fn readiness_requires_all_channels_and_current_proofs() {
         assess(9, &c, &t, p, f, observed()),
         Err(Reason::Transport(Fault::Expired))
     );
+    // A replacement session may have the same topology and even the same PID.
+    // Probe and DNS evidence must still belong to its own time window.
+    let mut next = c;
+    next.restart(3);
+    next.establish(6, 12, false).unwrap();
+    let mut fresh = f;
+    fresh.window = next.window(7, 11).unwrap();
+    let mut replacement = p;
+    replacement.transport.window = fresh.window;
+    let stale = Evidence {
+        observed_at: 7,
+        transport: observe(fresh),
+        ..observed()
+    };
+    assert_eq!(
+        assess(8, &next, &t, replacement, fresh, stale),
+        Err(Reason::Stale)
+    );
+    for (timestamp, expected) in [
+        (5, Err(Reason::Stale)),
+        (6, Err(Reason::Stale)),
+        (7, Ok(())),
+        (8, Ok(())),
+        (9, Err(Reason::Stale)),
+    ] {
+        let event = Evidence {
+            window: fresh.window,
+            observed_at: timestamp,
+            transport: observe(fresh),
+            ..observed()
+        };
+        assert_eq!(assess(8, &next, &t, replacement, fresh, event), expected);
+    }
     let mut both = Processes::<2>::default();
     both.add(f.owner.process).unwrap();
     let mut creator = f.owner;
