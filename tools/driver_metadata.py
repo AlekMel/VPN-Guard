@@ -21,6 +21,25 @@ def index(rows, field):
     return result
 
 
+def check_named_edges(package, node, names):
+    """This pinned graph resolves each package ID under a single crate name."""
+    details = node.get("deps")
+    declarations = package.get("dependencies")
+    require(isinstance(details, list) and isinstance(declarations, list), "missing named edges")
+    named = index(details, "pkg")
+    require(named.keys() == set(node["dependencies"]), "inconsistent dependency IDs")
+    allowed = set()
+    for declaration in declarations:
+        original = declaration["name"]
+        alias = declaration["rename"]
+        if alias is None:
+            alias = original
+        require(isinstance(alias, str) and alias, "invalid dependency alias")
+        allowed.add((original, alias.replace("-", "_")))
+    for target, edge in named.items():
+        require((names[target], edge["name"]) in allowed, "undeclared dependency alias")
+
+
 def compare(packages, metadata):
     """Match resolved IDs, including their edges. Never open paths from the JSON."""
     locked = index(packages, "name")
@@ -49,6 +68,7 @@ def compare(packages, metadata):
         ids = nodes[key]["dependencies"]
         require(isinstance(ids, list) and len(ids) == len(set(ids)) and set(ids) <= nodes.keys(),
                 "invalid edges")
+        check_named_edges(p, nodes[key], names)
         expected = set(pin.get("dependencies", []))
         require(expected <= locked.keys(), "incomplete lock")
         require({names[x] for x in ids} == expected & active, "edge mismatch")

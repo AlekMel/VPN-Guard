@@ -6,6 +6,13 @@ import unittest
 from driver_metadata import compare
 
 
+def add_named_edges(packages, nodes):
+    for package, node in zip(packages, nodes, strict=True):
+        package["dependencies"] = [dict(name=name, rename=None) for name in node["dependencies"]]
+        node["deps"] = [dict(name=name.replace("-", "_"), pkg=name)
+                        for name in node["dependencies"]]
+
+
 class MetadataTests(unittest.TestCase):
     def setUp(self):
         self.lock = [
@@ -22,7 +29,29 @@ class MetadataTests(unittest.TestCase):
                     for p in self.lock[:-1]]
         nodes = [dict(id=p["name"], dependencies=[name for name in p.get("dependencies", [])
                                                   if name != "other"]) for p in self.lock[:-1]]
+        add_named_edges(packages, nodes)
         self.meta = dict(version=1, packages=packages, resolve=dict(root="driver", nodes=nodes))
+
+    def test_conflicting_named_edges(self):
+        for replacement in [None, [], [dict(pkg="wdk", name="wdk")] * 3,
+                            [dict(pkg="target", name="binding")]]:
+            doc = deepcopy(self.meta)
+            doc["resolve"]["nodes"][0]["deps"] = replacement
+            with self.subTest(replacement=replacement), self.assertRaises(ValueError):
+                compare(self.lock, doc)
+
+    def test_declared_rename_only(self):
+        self.meta["resolve"]["nodes"][0]["deps"][0]["name"] = "wdk_alias"
+        with self.assertRaises(ValueError):
+            compare(self.lock, self.meta)
+        self.meta["packages"][0]["dependencies"][0]["rename"] = "wdk_alias"
+        self.assertEqual(compare(self.lock, self.meta), (5, ["other"]))
+
+    def test_swapped_aliases_preserve_ids_but_change_meaning(self):
+        first, second, _ = self.meta["resolve"]["nodes"][0]["deps"]
+        first["name"], second["name"] = second["name"], first["name"]
+        with self.assertRaises(ValueError):
+            compare(self.lock, self.meta)
 
     def test_filtered_target(self):
         self.assertEqual(compare(self.lock, self.meta), (5, ["other"]))
@@ -70,12 +99,14 @@ class MetadataTests(unittest.TestCase):
         packages = [dict(id=p["name"], name=p["name"], version=p["version"], source=p.get("source"),
                          manifest_path="/stage/"+p["name"]+"/Cargo.toml") for p in rows]
         nodes = [dict(id=p["name"], dependencies=p.get("dependencies", [])) for p in rows]
+        add_named_edges(packages, nodes)
         meta = dict(version=1, packages=packages, resolve=dict(root="driver", nodes=nodes))
         self.assertEqual(verify(data, meta), 44)
         meta["packages"] = [p for p in packages if p["name"] != "windows_i686_msvc"]
         meta["resolve"]["nodes"] = [n for n in nodes if n["id"] != "windows_i686_msvc"]
         for n in meta["resolve"]["nodes"]:
             n["dependencies"] = [x for x in n["dependencies"] if x != "windows_i686_msvc"]
+            n["deps"] = [x for x in n["deps"] if x["pkg"] != "windows_i686_msvc"]
         with self.assertRaisesRegex(ValueError, "unfiltered"):
             verify(data, meta)
 
