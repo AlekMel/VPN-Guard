@@ -29,3 +29,7 @@ Windows x86_64-pc-windows-msvc, Python 3.15.3, rustc 1.100.1 (20ddd0171), Cargo 
 ### 2026-12-21 · P0.2 BLOCKED_ENV
 
 py -3 tools/stage.py с новой папкой TEMP вне проекта и py -3 tools/driver_graph.py завершились с кодом 0. Копия windows_kext сверена по байтам. [Граф, версии и ограничения](docs/decisions/0002-build.md). Пять проверок вернули 0, Rust 18/18, Python 5/5. На рабочем ПК сборка по BUILD §2 исключена. Нужна отдельная машина с WDK, затем сверка фактического графа и символов. Далее P0.3 — подготовка протокола без сетевых измерений.
+
+### 2026-12-21 · P0.3 BLOCKED_ENV
+
+[Схема и протокол](docs/decisions/0003-lab.md), tools/baseline.py и tools/test_baseline.py. Пять проверок вернули 0 (Rust 18/18, Python 5/5), py -3 tools/test_baseline.py вернул 0 (2/2). Изолированного стенда нет, реальные серии direct и vpn, контроль наблюдателей, Ozon, REG.RU и T27 не выполнялись. Далее статический анализ P0.4.
