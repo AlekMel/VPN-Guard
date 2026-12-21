@@ -67,3 +67,7 @@ Cargo.toml, Cargo.lock, crates/guard-vpn, README.md и [модель готов�
 ### 2026-12-21 · P0.3 BLOCKED_ENV · автономный анализ
 
 tools/reports.py, tools/test_reports.py и lab/RUNBOOK.md. До исправления четыре новые проверки выявили принятие смешанных серий, пустых меток, повторных доказательств и попытку разрешить путь до проверки его формата. После исправления пять проверок, py -3 tools/test_baseline.py и py -3 tools/test_driver_metadata.py вернули 0 (43 Rust, Python 9+2+6). Синтетические проверки не подтверждают маршрут и полноту измерений. T01–T34 не запускались. P0.4 требует WDK и стенда. Далее доступны автономные контракты P1.
+
+### 2026-12-21 · P1.2 IN_PROGRESS · запоздалые ответы
+
+crates/guard-policy/src/transition.rs, tests/transitions.rs и docs/decisions/0006-transition.md. До изменения cargo test --locked --offline --test transitions вернул 101 (9/11). Для повтора с теми же ревизиями и старого продления не хватало привязки к исходной операции. После изменения и третьего теста пять проверок, py -3 tools/test_baseline.py и py -3 tools/test_driver_metadata.py вернули 0 (46 Rust, в том числе 12 переходов, 17 Python). Только модель с одним координатором, без реального IPC. Далее P1.3, разделение прав и восстановление подставного командного контура.

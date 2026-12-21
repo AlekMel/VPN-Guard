@@ -129,6 +129,15 @@ pub const STEPS: [(Step, Effect); 7] = [
     (Step::Persisted, Effect::Revalidate),
 ];
 
+/// Echo the original key on completion. Never obtain a replacement for a late reply.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct OperationKey {
+    boot: u64,
+    session: u64,
+    generation: u64,
+    lease_deadline: u64,
+}
+
 #[derive(Debug, Clone, Copy)]
 pub struct Control {
     boot: u64,
@@ -245,7 +254,26 @@ impl Control {
         self.tunnel = tunnel;
         Ok(())
     }
-    pub fn renew(&mut self, now: u64, deadline: u64) -> Result<(), Fault> {
+    fn key(&self, lease_deadline: u64) -> OperationKey {
+        OperationKey {
+            boot: self.boot,
+            session: self.session,
+            generation: self.generation,
+            lease_deadline,
+        }
+    }
+
+    /// Capture before sending work. A transaction retains this key through all seven steps.
+    pub fn operation(&self, now: u64) -> Result<OperationKey, Fault> {
+        self.window(now, self.deadline)?;
+        Ok(self.key(self.deadline))
+    }
+
+    pub fn renew(&mut self, key: OperationKey, now: u64, deadline: u64) -> Result<(), Fault> {
+        if key != self.key(self.deadline) {
+            self.cancel();
+            return Err(Fault::Stale);
+        }
         if now < self.now
             || now >= self.deadline
             || deadline <= self.deadline
@@ -292,6 +320,7 @@ impl Control {
     /// Events acknowledge completed work. Effects are obligations for the next step.
     pub fn advance(
         &mut self,
+        key: OperationKey,
         step: Step,
         expected: u64,
         network: u64,
@@ -299,7 +328,13 @@ impl Control {
         now: u64,
     ) -> Result<Effect, Fault> {
         let tx = (expected, network, next);
-        if STEPS.get(self.phase).map(|p| p.0) != Some(step)
+        let bound = if self.phase == 0 {
+            self.deadline
+        } else {
+            self.tx_deadline
+        };
+        if key != self.key(bound)
+            || STEPS.get(self.phase).map(|p| p.0) != Some(step)
             || self.exhausted
             || network != self.epoch.network
             || expected >= next

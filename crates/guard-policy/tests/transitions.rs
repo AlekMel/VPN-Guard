@@ -21,11 +21,12 @@ fn transaction_requires_each_ack() {
         let mut c = active();
         let old = c.window(6, 9).unwrap();
         let mut snap = c;
+        let key = c.operation(6).unwrap();
         for (i, (step, effect)) in STEPS.iter().enumerate() {
             if i == stop {
                 break;
             }
-            assert_eq!(c.advance(*step, 3, 4, 5, 6), Ok(*effect));
+            assert_eq!(c.advance(key, *step, 3, 4, 5, 6), Ok(*effect));
             assert_eq!(c.phase(), i + 1);
             if i > 0 {
                 assert!(c.check(old, 6).is_err())
@@ -53,12 +54,13 @@ fn deadline_overflow_and_stale_commit() {
     let w = c.window(5, 10).unwrap();
     assert_eq!(c.check(w, 9), Ok(()));
     assert_eq!(c.check(w, 10), Err(Fault::Expired));
-    assert!(c.renew(10, 12).is_err());
+    assert!(c.renew(c.operation(6).unwrap(), 10, 12).is_err());
     c = active();
+    let key = c.operation(6).unwrap();
     for (step, _) in &STEPS[..4] {
-        c.advance(*step, 3, 4, 5, 6).unwrap();
+        c.advance(key, *step, 3, 4, 5, 6).unwrap();
     }
-    assert!(c.advance(STEPS[4].0, 3, 5, 5, 6).is_err());
+    assert!(c.advance(key, STEPS[4].0, 3, 5, 5, 6).is_err());
     assert!(c.window(6, 7).is_err());
     let mut c = Control::new(
         1,
@@ -295,17 +297,67 @@ fn sleep_and_lockdown_revoke_before_new_proof() {
 #[test]
 fn prepare_cancel_and_late_ack_stay_closed() {
     let mut c = active();
+    let key = c.operation(6).unwrap();
     for (step, _) in &STEPS[..4] {
-        c.advance(*step, 3, 4, 5, 6).unwrap();
+        c.advance(key, *step, 3, 4, 5, 6).unwrap();
     }
     c.cancel();
-    assert_eq!(c.advance(STEPS[4].0, 3, 4, 5, 6), Err(Fault::Stale));
+    assert_eq!(c.advance(key, STEPS[4].0, 3, 4, 5, 6), Err(Fault::Stale));
     assert!(c.window(7, 9).is_err());
     assert_eq!(c.epoch().policy, 3);
     let mut c = active();
+    let key = c.operation(6).unwrap();
     for (step, _) in &STEPS[..4] {
-        c.advance(*step, 3, 4, 5, 6).unwrap();
+        c.advance(key, *step, 3, 4, 5, 6).unwrap();
     }
-    assert!(c.advance(STEPS[4].0, 3, 4, 5, 10).is_err());
+    assert!(c.advance(key, STEPS[4].0, 3, 4, 5, 10).is_err());
     assert_eq!(c.epoch().policy, 3);
+}
+
+#[test]
+fn old_ack_must_not_advance_a_retry_at_the_same_revision() {
+    let mut c = active();
+    let original = c.operation(6).unwrap();
+    for (step, _) in &STEPS[..4] {
+        c.advance(original, *step, 3, 4, 5, 6).unwrap();
+    }
+    c.cancel();
+    c.establish(6, 12, true).unwrap();
+    let retry = c.operation(7).unwrap();
+    for (step, _) in &STEPS[..4] {
+        c.advance(retry, *step, 3, 4, 5, 7).unwrap();
+    }
+    // Delayed acknowledgement from the cancelled transaction.
+    assert_eq!(
+        c.advance(original, Step::FiltersChecked, 3, 4, 5, 8),
+        Err(Fault::Stale)
+    );
+    assert_eq!(c.epoch().policy, 3);
+    assert_eq!(c.phase(), 0);
+    assert!(c.window(8, 9).is_err());
+}
+
+#[test]
+fn prior_session_must_not_extend_the_replacement_lease() {
+    let mut c = active();
+    let previous = c.operation(6).unwrap();
+    c.restart(3);
+    c.establish(6, 12, true).unwrap();
+    assert_eq!(c.renew(previous, 7, 15), Err(Fault::Stale));
+    assert!(c.window(7, 13).is_err());
+}
+
+#[test]
+fn one_renewal_consumes_its_original_deadline() {
+    let mut c = active();
+    let before = c.operation(6).unwrap();
+    c.renew(before, 7, 12).unwrap();
+    let after = c.operation(7).unwrap();
+    assert_ne!(before, after);
+    assert!(c.window(7, 12).is_ok());
+    let mut replay = c;
+    assert_eq!(replay.renew(before, 8, 14), Err(Fault::Stale));
+    assert_eq!(replay.window(8, 10), Err(Fault::Closed));
+    c.renew(after, 8, 14).unwrap();
+    assert!(c.window(8, 14).is_ok());
 }
