@@ -50,5 +50,39 @@ class ReportTests(unittest.TestCase):
             self.assertEqual(main(self.folder), 1)
 
 
+    def test_paired_channels(self):
+        for changes in (dict(observed=[" "]), dict(expected=[None]), dict(observed=[{}]),
+                        dict(expected=["D", "V"]), dict(observed=["V"]),
+                        dict(build_sha256=int("1"*64))):
+            self.assertEqual(verdict(self.r | changes, self.folder), "INCONCLUSIVE")
+
+    def test_nonlocal_or_ambiguous_names_rejected_before_io(self):
+        from unittest.mock import patch
+        for name in ("/sample", "a/../sample", "X:sample", "a:sample", "a//sample",
+                     "sample.", "sample ", "NUL.txt", r"\\invalid\share\sample"):
+            record = self.r | dict(artifacts=[dict(file=name, sha256="0"*64)])
+            with patch.object(Path, "resolve", side_effect=AssertionError("unexpected resolve")), \
+                    patch.object(Path, "stat", side_effect=AssertionError("unexpected stat")), \
+                    patch.object(Path, "lstat", side_effect=AssertionError("unexpected lstat")):
+                self.assertEqual(verdict(record, self.folder), "INCONCLUSIVE")
+
+    def test_missing_and_duplicate_evidence(self):
+        for items in (self.r["artifacts"]*2, [dict(file="missing", sha256="0"*64)]):
+            self.assertEqual(verdict(self.r | dict(artifacts=items), self.folder), "INCONCLUSIVE")
+
+    def test_batch_rejects_mixed_series_and_duplicate_fields(self):
+        with contextlib.redirect_stdout(io.StringIO()):
+            for case in range(1, 35):
+                name = f"T{case:02}"
+                r = self.r | dict(case_id=name, iterations=100, power_cycles=10,
+                                  end_utc="2026-01-02T10:01:00Z")
+                (self.folder/(name+".json")).write_text(json.dumps(r))
+            for change in (dict(run_id="different"), dict(topology="other")):
+                (self.folder/"T34.json").write_text(json.dumps(r | change))
+                self.assertEqual(main(self.folder), 1)
+            raw = '{"forbidden_packets":1,' + json.dumps(r)[1:]
+            (self.folder/"T34.json").write_text(raw)
+            self.assertEqual(main(self.folder), 1)
+
 if __name__ == "__main__":
     unittest.main()
