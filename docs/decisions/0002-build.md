@@ -1,0 +1,58 @@
+# P0.2 · Воспроизведение Portmaster
+
+S01–S09 сверены с локальным снимком f6d4471bbb13d886e4dcdcd01e38e94f25b4518f. В рабочий проект код не импортирован. Оригинальный и скопированный driver/Cargo.lock имеют одинаковый SHA-256 ceb43150a9eb94a0457f1e74b5c76c3acfa7ec086720ed700922e4d4fa9d8c1f. Граф ниже получен из lock v4 командой py -3 tools/driver_graph.py. Он включает варианты для других целей. Фактический набор скомпилированных библиотек пока неизвестен.
+
+* driver (2021, no_std, staticlib) → wdk → c_helper/x64/c_helper.lib. Запуск из driver фиксирует x86_64-pc-windows-msvc и panic=abort. Debug отвергается при компиляции. WindowsAllocator и panic с bug_check требуют отдельной квалификации отказов.
+* driver → protocol. В entry.rs версия подключается из kextinterface/version.txt [2, 1, 2, 0]. Копии только driver недостаточно.
+* driver и wdk закрепляют windows-sys 0.52.0 и одну ревизию dffa8b03dc4987c278d82e88015ffe96aa8ac317, как и git-записи lock. В wdk/README.md отмечены зависимые от версии обходные решения. Не обновлять автоматически.
+* Release x64 SLN использует WindowsKernelModeDriver10.0, KMDF и каталог платформы. build.rs добавляет путь поиска и отслеживает изменение библиотеки, но не удостоверяет происхождение. В чистой сборке потребуются проверка фактического пути и SHA-256 перед линковкой.
+* helper.c и ffi.rs содержат pm_InitDriverObject, pm_WdfObjectGetTypedContextWorker, pm_GetDeviceObject (вызовы interface.rs) и pm_QuerySystemTime (utils.rs). На стенде сверить соглашение вызова, размеры HANDLE, UNICODE_STRING и WDF-структур, смещения и выравнивание с заголовками x64, затем внешние символы обеих LIB через dumpbin.
+* В link-dev и шаблоне build_cab точка входа FxDriverEntry через WdfDriverEntry к DriverEntry, SDK 10.0.26100.0 и KMDF 1.15. Шаблон добавляет uuid.lib и ресурс версии. Отдельная линковка должна проверить импорты kernel, WDF, NDIS и FWPKCLNT, использованные версии, целевую архитектуру и карту символов. Сценарии упаковки не запускались.
+
+В текущем окружении rustc и Cargo 1.100.1, каталог SDK 10.0.26100.0 не содержит km. Отдельная машина BUILD §2 не предоставлена. Версии VS, MSBuild, WDK и KMDF для сборки не подтверждены. Нет fetch, сборки, патча, сравнения фактически разрешённых зависимостей, LIB, SYS, подписания и испытаний. T23, T28, T33 остаются открытыми.
+
+## Граф lock
+    atomic-polyfill 1.0.3 -> critical-section
+    autocfg 1.4.0
+    bitflags 1.3.2
+    byteorder 1.5.0
+    cfg-if 1.0.1
+    critical-section 1.2.0
+    driver 0.0.0 -> num, num-derive, num-traits, protocol, smoltcp, wdk, windows-sys
+    hash32 0.2.1 -> byteorder
+    heapless 0.7.17 -> atomic-polyfill, hash32, rustc_version, spin, stable_deref_trait
+    lock_api 0.4.13 -> autocfg, scopeguard
+    managed 0.8.0
+    ntstatus 0.1.2 -> num_enum
+    num 0.4.3 -> num-complex, num-integer, num-iter, num-rational, num-traits
+    num-complex 0.4.6 -> num-traits
+    num-derive 0.4.2 -> proc-macro2, quote, syn
+    num-integer 0.1.46 -> num-traits
+    num-iter 0.1.45 -> autocfg, num-integer, num-traits
+    num-rational 0.4.2 -> num-integer, num-traits
+    num-traits 0.2.19 -> autocfg
+    num_enum 0.7.3 -> num_enum_derive
+    num_enum_derive 0.7.3 -> proc-macro2, quote, syn
+    proc-macro2 1.0.95 -> unicode-ident
+    protocol 0.0.0 -> num, num-derive, num-traits
+    quote 1.0.40 -> proc-macro2
+    rustc_version 0.4.1 -> semver
+    scopeguard 1.2.0
+    semver 1.0.26
+    smoltcp 0.10.0 -> bitflags, byteorder, cfg-if, heapless, managed
+    spin 0.9.8 -> lock_api
+    stable_deref_trait 1.2.0
+    syn 2.0.102 -> proc-macro2, quote, unicode-ident
+    unicode-ident 1.0.18
+    wdk 0.0.0 -> ntstatus, widestring, windows-sys
+    widestring 1.2.0
+    windows-sys 0.52.0 -> windows-targets
+    windows-targets 0.52.5 -> windows_aarch64_gnullvm, windows_aarch64_msvc, windows_i686_gnu, windows_i686_gnullvm, windows_i686_msvc, windows_x86_64_gnu, windows_x86_64_gnullvm, windows_x86_64_msvc
+    windows_aarch64_gnullvm 0.52.5
+    windows_aarch64_msvc 0.52.5
+    windows_i686_gnu 0.52.5
+    windows_i686_gnullvm 0.52.5
+    windows_i686_msvc 0.52.5
+    windows_x86_64_gnu 0.52.5
+    windows_x86_64_gnullvm 0.52.5
+    windows_x86_64_msvc 0.52.5

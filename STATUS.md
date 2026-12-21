@@ -25,3 +25,7 @@
 Windows x86_64-pc-windows-msvc, Python 3.15.3, rustc 1.100.1 (20ddd0171), Cargo 1.100.1 (3acc79c0c). До изменений все девять команд [BUILD §1](docs/BUILD.md) завершились с кодом 0. Проверены 273 Git blob и SHA-256 по 9 ревизиям, две копии лицензий, 63 привязки и 34 определения. Python 5/5, Rust 12/12, demo 12 решений. SHA-256 third-party.lock.json равен 8681b24f6bc9bbeb42f6efcff882f195a988924ee3a98b1ceaa226159ad7065a.
 
 После добавления crates/guard-policy/tests/boundaries.rs и [границ доверия](docs/decisions/0001-baseline.md) повторены py -3 tools/check.py, py -3 tools/test_reports.py, cargo fmt --all -- --check, cargo test --workspace --locked --offline и cargo clippy --workspace --all-targets --locked --offline -- -D warnings (далее «пять проверок»). Все коды 0, Python 5/5, Rust 18/18 с прежними 1536 комбинациями. Логика не менялась. README.md и .gitignore разделяют локальный комплект и открытые материалы. T01–T34 не запускались. Далее P0.2, только подготовка копии и анализ на рабочем ПК.
+
+### 2026-12-21 · P0.2 BLOCKED_ENV
+
+py -3 tools/stage.py с новой папкой TEMP вне проекта и py -3 tools/driver_graph.py завершились с кодом 0. Копия windows_kext сверена по байтам. [Граф, версии и ограничения](docs/decisions/0002-build.md). Пять проверок вернули 0, Rust 18/18, Python 5/5. На рабочем ПК сборка по BUILD §2 исключена. Нужна отдельная машина с WDK, затем сверка фактического графа и символов. Далее P0.3 — подготовка протокола без сетевых измерений.
