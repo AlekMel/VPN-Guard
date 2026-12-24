@@ -2,9 +2,11 @@
 #![no_std]
 #![forbid(unsafe_code)]
 mod mock;
+mod records;
 mod response;
 mod sha256;
 pub use mock::Mock;
+pub use records::{AppRecord, EndpointRecord, FlowClass, LinkRecord, section_digest};
 pub use response::{Outcome, Reply, Response, decode_response, encode_response};
 pub use sha256::sha256;
 

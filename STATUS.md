@@ -347,3 +347,7 @@ Device получил trusted_snapshot_id; abi_apply Prepare проверяет 
 ### 2026-12-24 · P1.4 IN_PROGRESS · INF VpnGuard
 
 kernel/VpnGuard64.inf создан по эталону PortmasterKext64.inf: класс WFPCALLOUTS {57465043-616C-6C6F-7574-5F636C617373}, Provider «VPN Guard», CatalogFile VpnGuard64.Cat, служба VpnGuard (SERVICE_KERNEL_DRIVER, SERVICE_BOOT_START для постоянства запрета с загрузки), ServiceBinary %12%\VpnGuard.sys, DefaultInstall/Uninstall. Адаптация имён Portmaster→VpnGuard; test-подпись только для изолированной лаборатории. Далее: полные записи снимка политики, удаление protocol Portmaster после проверок ссылок, T14/T30 (переход загрузки/отзыв при остановке VPN), DNS-наблюдения, сборка CAB/каталога. T01–T34 NOT_RUN, допуска P2 нет.
+
+### 2026-12-24 · P1.4 IN_PROGRESS · полные записи снимка политики
+
+crates/guard-driver-api/src/records.rs: AppRecord (image_hash+sid_hash+FlowClass+autonomy, 66 байт), LinkRecord (interface_guid+family+priority, 18), EndpointRecord (address+port+protocol+family, 20), FlowClass (Direct/VpnOnly/Link), section_digest (SHA-256 упорядоченной секции apps→links→endpoints). Каноническое little-endian кодирование без дополнения. tests/records.rs: длины, порядок секций и изменение хеша меняют дайджест. cargo test --workspace: 75 тестов (74+1), clippy -D warnings чисто, fmt. Записи несут идентичности для deny-set и D/V/L доказательств; интеграция в Prepare payload и kernel — следующий шаг. Далее: интеграция записей в Prepare, удаление protocol Portmaster, T14/T30, DNS-наблюдения, CAB/каталог. T01–T34 NOT_RUN, допуска P2 нет.
