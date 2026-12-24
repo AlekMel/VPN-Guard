@@ -239,3 +239,15 @@ oscdimg получен: прежняя ссылка linkid=2272610 вела на
 PowerShell Direct установлен (work/guest_probe.ps1, New-PSSession -VMId a3800656-4d6a-4c3c-9d4f-2dc53239897a). Пустой пароль блокировал удалённый вход (политика blank-password console-only); владелец задал лабораторный пароль, проба прошла: Session Opened, Windows 11 Pro 10.0.26300, ImageState IMAGE_STATE_COMPLETE, test-server, C:\Users\test-server, IsAdmin True, PS 5.1.26100.9444. tools/direct.ps1 в строгом режиме неприменим к этой лаб-ВМ (guard требует SB On), поэтому для лабораторного доступа используется прямой PowerShell Direct при SB Off; сборка P0.2 уже выполнена на хосте.
 
 Гость готов к лабораторной работе. Далее: топология P0.3 (Wi-Fi/Ethernet с наблюдателями до NAT на обоих шлюзах, контролируемый VPN-сервер, два резолвера с разными ответами, два тестовых сервера, тестовая DNS-зона, сборка Яндекс Браузера), подготовка test-signing в госте для загрузки драйвера. Сеть гостя пока изолирована (0 адаптеров). T01–T34 NOT_RUN, допуска P2 нет.
+
+### 2026-12-24 · P0.3 IN_PROGRESS · test-signing и сеть гостя
+
+В госте включён test-signing (bcdedit /set testsigning on, «Операция успешно завершена»), применён перезагрузкой (work/guest_cleanup.ps1 отключил установочные ISO D:/E: и перезапустил гостя; LastBoot подтверждён). Установочные ISO отключены от ВМ.
+
+Сеть гостя: New-VMSwitch -SwitchType Internal с именем vg-lab-switch дал осиротевший минипорт (0x800700B7 «файл уже существует»); Default Switch DHCP не ответил (гость получил APIPA 169.254.x). Рабочее решение (work/lab_network.ps1): новый внутренний коммутатор vg-labnet + WinNAT vg-lab-nat (192.168.100.0/24), IP хоста 192.168.100.1 на vEthernet, адаптер гостя labnet, статический IP гостя 192.168.100.2/24 шлюз 192.168.100.1 DNS 1.1.1.1/8.8.8.8. Проба: Internet True (ping 1.1.1.1), DnsOk True (microsoft.com). Наблюдатели (pktmon) ставятся на коммутаторе до NAT.
+
+Запущена установка Python 3.12 и Яндекс Браузера в гостя через winget (work/guest_install.ps1). Далее: VPN-сервер (вторая ВМ, Xray/sing-box), два резолвера с разными ответами, два тестовых сервера, тестовая DNS-зона, наблюдатели, квалификация сборки браузера. T01–T34 NOT_RUN, допуска P2 нет.
+
+### 2026-12-24 · P0.3 IN_PROGRESS · инструменты гостя
+
+В госте установлены Python 3.12 (winget Python.Python.3.12, Successfully installed) и Яндекс Браузер (winget Yandex.Browser; первая попытка — таймаут CDN 0x80072ee2, повтор — Successfully installed). Гость: Windows 11 Pro 26300, test-server (admin), test-signing on, IP 192.168.100.2 через vg-labnet+WinNAT, интернет и DNS работают, Python и браузер на месте. Лабораторная основа готова к топологии VPN и замерам. Далее: контролируемый VPN-сервер, два резолвера, два тестовых сервера, наблюдатели до NAT, квалификация браузера, драйвер WFP. T01–T34 NOT_RUN, допуска P2 нет.
