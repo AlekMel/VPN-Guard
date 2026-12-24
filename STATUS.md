@@ -343,3 +343,7 @@ Device получил trusted_dns_resolver; ale_layer_auth проверяет DN
 ### 2026-12-24 · P1.4 IN_PROGRESS · проверка доверенного каталога Prepare
 
 Device получил trusted_snapshot_id; abi_apply Prepare проверяет id снимка против доверенного каталога (лабораторный TOFU: первый снимок запоминается, чужой id отклоняется Access=5; production — утверждённый каталог политики). Контрольная сумма канонических байтов снимка уже проверяется декодером Prepare. work/build_kernel.cmd: KERNEL_BUILD_OK, 0 ошибок. Prepare теперь отвергает недоверенные снимки. Далее: полные записи снимка политики (apps/links/endpoints вместо счётчиков), удаление protocol Portmaster после проверок ссылок, INF, T14/T30, DNS-наблюдения. T01–T34 NOT_RUN, допуска P2 нет.
+
+### 2026-12-24 · P1.4 IN_PROGRESS · INF VpnGuard
+
+kernel/VpnGuard64.inf создан по эталону PortmasterKext64.inf: класс WFPCALLOUTS {57465043-616C-6C6F-7574-5F636C617373}, Provider «VPN Guard», CatalogFile VpnGuard64.Cat, служба VpnGuard (SERVICE_KERNEL_DRIVER, SERVICE_BOOT_START для постоянства запрета с загрузки), ServiceBinary %12%\VpnGuard.sys, DefaultInstall/Uninstall. Адаптация имён Portmaster→VpnGuard; test-подпись только для изолированной лаборатории. Далее: полные записи снимка политики, удаление protocol Portmaster после проверок ссылок, T14/T30 (переход загрузки/отзыв при остановке VPN), DNS-наблюдения, сборка CAB/каталога. T01–T34 NOT_RUN, допуска P2 нет.
