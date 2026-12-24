@@ -251,3 +251,9 @@ PowerShell Direct установлен (work/guest_probe.ps1, New-PSSession -VMI
 ### 2026-12-24 · P0.3 IN_PROGRESS · инструменты гостя
 
 В госте установлены Python 3.12 (winget Python.Python.3.12, Successfully installed) и Яндекс Браузер (winget Yandex.Browser; первая попытка — таймаут CDN 0x80072ee2, повтор — Successfully installed). Гость: Windows 11 Pro 26300, test-server (admin), test-signing on, IP 192.168.100.2 через vg-labnet+WinNAT, интернет и DNS работают, Python и браузер на месте. Лабораторная основа готова к топологии VPN и замерам. Далее: контролируемый VPN-сервер, два резолвера, два тестовых сервера, наблюдатели до NAT, квалификация браузера, драйвер WFP. T01–T34 NOT_RUN, допуска P2 нет.
+
+### 2026-12-24 · P0.3 IN_PROGRESS · VPN-сервер и клиентский TUN
+
+Контролируемый VPN поднят. Сервер: xray.exe (ядро v2rayN E:\v2rayN-windows-64\bin\xray) на хосте, VMess/TCP, listen 192.168.100.1:10086, тестовый UUID (C:\vg-lab\vpn\client-uuid.txt), outbound freedom; правило брандмауэра vg-lab-vpn. Первая попытка не стартовала из-за UTF-8 BOM в server.json (xray: invalid character '\ufeff'); исправлено записью без BOM (work/vpn_server.ps1). Running True, Listening True.
+
+Клиент в госте: sing-box.exe + wintun.dll переданы через PowerShell Direct (Copy-Item -ToSession с диска E: падал «Параметр задан неверно»; решено стейджингом на C:\vg-lab\client хоста). Конфиг client.json: TUN inbound (172.19.0.1/30, auto_route, strict_route, stack system) + VMess outbound на 192.168.100.1:10086. sing-box запущен, адаптер tun0/sing-tun Tunnel Up (work/guest_vpn_client.ps1, guest_vpn_check.ps1). Интернет гостя сохраняется. Далее: проверить маршрутизацию через туннель, наблюдатели до NAT, два резолвера с разными ответами, два тестовых сервера, тестовая DNS-зона, квалификация браузера, драйвер WFP. T01–T34 NOT_RUN, допуска P2 нет.
