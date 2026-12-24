@@ -3,6 +3,9 @@
 #![no_std]
 #![forbid(unsafe_code)]
 
+mod scheduler;
+pub use scheduler::{OBJECT_CAP, Scheduler, Set};
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Family {
     V4,
