@@ -90,7 +90,7 @@ impl Model {
         };
         let mut buf = [0; 104];
         let frame = encode(r, &mut buf).map_err(|_| Failure::Closed)?;
-        let mut reply = [0; 128];
+        let mut reply = [0; 132];
         let frame = self
             .device
             .call(frame, now, &mut reply)

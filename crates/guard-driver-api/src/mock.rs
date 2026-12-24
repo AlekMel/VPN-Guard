@@ -197,6 +197,7 @@ impl Mock {
                     snapshot: s.id,
                     revision: s.revision,
                     checksum: super::sha256(&s.canonical()),
+                    section_digest: super::section_digest(&[], &[], &[]),
                 })
             }
             Commit(id) => {

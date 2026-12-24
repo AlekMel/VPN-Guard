@@ -44,7 +44,7 @@ fn denied(code: u32) -> Error {
     }
 }
 fn call(d: &mut Mock, frame: &[u8], now: u64) -> Result<u64, Error> {
-    let mut out = [0; 128];
+    let mut out = [0; 132];
     let f = d.call(frame, now, &mut out)?;
     let r = decode_response(f).unwrap();
     assert_eq!(r.network, 4);
@@ -54,7 +54,7 @@ fn call(d: &mut Mock, frame: &[u8], now: u64) -> Result<u64, Error> {
     }
 }
 fn read(d: &mut Mock, frame: &[u8], now: u64) -> Result<u64, Error> {
-    let mut out = [0; 128];
+    let mut out = [0; 132];
     let f = d.read(frame, now, &mut out)?;
     let r = decode_response(f).unwrap();
     assert_eq!(r.network, 4);
@@ -256,7 +256,7 @@ fn reader_session_cannot_wrap() {
 #[test]
 fn response_frames_carry_echoes_and_state() {
     let mut d = driver();
-    let mut out = [0; 128];
+    let mut out = [0; 132];
     {
         let f = d.call(&golden(1), 1, &mut out).unwrap();
         let r = decode_response(f).unwrap();
@@ -287,6 +287,7 @@ fn response_frames_carry_echoes_and_state() {
                 snapshot: 9,
                 revision: 4,
                 checksum: DIGEST,
+                section_digest: sha256(b""),
             })
         );
     }

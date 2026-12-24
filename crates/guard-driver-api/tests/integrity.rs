@@ -85,11 +85,12 @@ fn prepare_carries_a_verified_digest() {
 #[test]
 fn prepared_response_returns_the_digest() {
     let mut b = vec![
-        86, 71, 48, 49, 1, 0, 0, 0, 2, 0, 1, 0, 100, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 2, 0, 0, 0,
+        86, 71, 48, 49, 1, 0, 0, 0, 2, 0, 1, 0, 132, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 2, 0, 0, 0,
         0, 0, 0, 0, 3, 0, 0, 0, 0, 0, 0, 0, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
     ];
     b.extend([9, 0, 0, 0, 0, 0, 0, 0, 4, 0, 0, 0, 0, 0, 0, 0]);
     b.extend(SUM);
+    b.extend(sha256(b""));
     let r = decode_response(&b).unwrap();
     assert_eq!(
         r.outcome,
@@ -97,9 +98,10 @@ fn prepared_response_returns_the_digest() {
             snapshot: 9,
             revision: 4,
             checksum: SUM,
+            section_digest: sha256(b""),
         })
     );
-    let mut out = [0; 100];
+    let mut out = [0; 132];
     assert_eq!(encode_response(&r, &mut out).unwrap(), b);
     for n in 0..b.len() {
         assert!(decode_response(&b[..n]).is_err());

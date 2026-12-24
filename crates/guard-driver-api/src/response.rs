@@ -16,6 +16,7 @@ pub enum Reply<'a> {
         snapshot: u64,
         revision: u64,
         checksum: [u8; 32],
+        section_digest: [u8; 32],
     },
     Committed {
         revision: u64,
@@ -107,10 +108,11 @@ pub fn decode_response(b: &[u8]) -> Result<Response<'_>> {
                     caps: d(68)?,
                 }
             }
-            (2, 100) if q(52)? > 0 && q(60)? > q(32)? => Reply::Prepared {
+            (2, 132) if q(52)? > 0 && q(60)? > q(32)? => Reply::Prepared {
                 snapshot: q(52)?,
                 revision: q(60)?,
                 checksum: bytes(b, 68)?,
+                section_digest: bytes(b, 100)?,
             },
             (3, 68) if q(52)? > 0 && q(52)? == q(32)? => Reply::Committed {
                 revision: q(52)?,
@@ -146,7 +148,7 @@ pub fn decode_response(b: &[u8]) -> Result<Response<'_>> {
 }
 
 pub fn encode_response<'o>(r: &Response<'_>, out: &'o mut [u8]) -> Result<&'o [u8]> {
-    let mut b = [0u8; 100];
+    let mut b = [0u8; 132];
     b[..4].copy_from_slice(b"VG01");
     b[4] = 1;
     b[8..10].copy_from_slice(&r.opcode.to_le_bytes());
@@ -193,11 +195,13 @@ pub fn encode_response<'o>(r: &Response<'_>, out: &'o mut [u8]) -> Result<&'o [u
                     snapshot,
                     revision,
                     checksum,
+                    section_digest,
                 } => {
                     b[52..60].copy_from_slice(&snapshot.to_le_bytes());
                     b[60..68].copy_from_slice(&revision.to_le_bytes());
                     b[68..100].copy_from_slice(checksum);
-                    100
+                    b[100..132].copy_from_slice(section_digest);
+                    132
                 }
                 Reply::Committed { revision, revoked } => {
                     b[52..60].copy_from_slice(&revision.to_le_bytes());
