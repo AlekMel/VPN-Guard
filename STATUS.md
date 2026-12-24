@@ -315,3 +315,7 @@ Device::new() теперь вызывает filter_engine.apply_default_deny() �
 ### 2026-12-24 · P0.3 IN_PROGRESS · наблюдатели pktmon до NAT
 
 work/setup_observers.ps1 настроил pktmon на хосте: stop/filter remove, start --capture --comp nics --type all --file-size 256 --log-mode circular (версия pktmon хоста не поддерживает --log-file; журнал по умолчанию PktMon.etl в рабочей папке C:\vg-lab\obs). Статус: журнал C:\vg-lab\obs\PktMon.etl, 256 МБ circular, 0 потерянных событий, провайдер Microsoft-Windows-PktMon level 4. Наблюдатель захватывает трафик всех NIC до NAT — основа для наблюдений T-тестов (T01–T34). Далее: резолверы с разными ответами, тестовые серверы, тестовая DNS-зона, полная production-верификация D, полные записи снимка, INF, T14/T30. T01–T34 NOT_RUN, допуска P2 нет.
+
+### 2026-12-24 · P0.3 IN_PROGRESS · тестовые серверы
+
+work/start_test_servers.ps1 поднял два HTTP-сервера (python -m http.server) на лабораторном IP хоста 192.168.100.1: порты 8080 (C:\vg-lab\srv1, «VPN-GUARD-TEST-SERVER-1») и 8081 (C:\vg-lab\srv2, «VPN-GUARD-TEST-SERVER-2»). curl с хоста подтверждает оба ответа. Различимое содержимое позволяет T-тестам distinguish endpoints. Доступ из гостя к тестовым серверам требует разрешения в политике (полные записи снимка endpoints) — иначе deny-by-default блокирует; это следующий шаг (полные записи снимка + permits endpoints). Далее: резолверы с разными ответами, тестовая DNS-зона, полная production-верификация D, полные записи снимка, INF, T14/T30. T01–T34 NOT_RUN, допуска P2 нет.
