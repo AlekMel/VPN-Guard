@@ -2,7 +2,11 @@
 #![no_std]
 #![forbid(unsafe_code)]
 mod mock;
+mod response;
+mod sha256;
 pub use mock::Mock;
+pub use response::{Outcome, Reply, Response, decode_response, encode_response};
+pub use sha256::sha256;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Snapshot {
@@ -11,6 +15,19 @@ pub struct Snapshot {
     pub apps: u16,
     pub links: u16,
     pub endpoints: u16,
+}
+impl Snapshot {
+    /// VG-SNAP-1: fixed little-endian fields, no padding. The digest covers exactly these bytes.
+    pub fn canonical(&self) -> [u8; 26] {
+        let mut b = [0u8; 26];
+        b[..4].copy_from_slice(b"VGS1");
+        b[4..12].copy_from_slice(&self.id.to_le_bytes());
+        b[12..20].copy_from_slice(&self.revision.to_le_bytes());
+        b[20..22].copy_from_slice(&self.apps.to_le_bytes());
+        b[22..24].copy_from_slice(&self.links.to_le_bytes());
+        b[24..26].copy_from_slice(&self.endpoints.to_le_bytes());
+        b
+    }
 }
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Command {
@@ -21,6 +38,19 @@ pub enum Command {
     Renew(u64),
     Status,
     Events { cursor: u64, limit: u32 },
+}
+impl Command {
+    pub fn opcode(self) -> u16 {
+        match self {
+            Command::Capabilities => 1,
+            Command::Prepare(_) => 2,
+            Command::Commit(_) => 3,
+            Command::RevokeAll => 4,
+            Command::Renew(_) => 5,
+            Command::Status => 6,
+            Command::Events { .. } => 7,
+        }
+    }
 }
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Request {
@@ -65,7 +95,7 @@ pub fn decode(b: &[u8]) -> Result<Request> {
     use Command::*;
     let command = match (op, b.len()) {
         (1, 48) => Capabilities,
-        (2, 72)
+        (2, 104)
             if q(48)? > 0
                 && q(56)? > revision
                 && w(64)? <= 128
@@ -73,13 +103,17 @@ pub fn decode(b: &[u8]) -> Result<Request> {
                 && w(68)? <= 64
                 && w(70)? == 0 =>
         {
-            Prepare(Snapshot {
+            let s = Snapshot {
                 id: q(48)?,
                 revision: q(56)?,
                 apps: w(64)?,
                 links: w(66)?,
                 endpoints: w(68)?,
-            })
+            };
+            if sha256(&s.canonical()) != bytes(b, 72)? {
+                return Err(Error::Payload);
+            }
+            Prepare(s)
         }
         (3, 56) if q(48)? > 0 => Commit(q(48)?),
         (4, 56) if q(48)? == 0 => RevokeAll,
@@ -102,7 +136,7 @@ pub fn decode(b: &[u8]) -> Result<Request> {
 
 pub fn encode(r: Request, out: &mut [u8]) -> Result<&[u8]> {
     use Command::*;
-    let mut b = [0u8; 72];
+    let mut b = [0u8; 104];
     b[..4].copy_from_slice(b"VG01");
     b[4] = 1;
     for (dst, n) in b[16..48]
@@ -119,7 +153,8 @@ pub fn encode(r: Request, out: &mut [u8]) -> Result<&[u8]> {
             b[64..66].copy_from_slice(&s.apps.to_le_bytes());
             b[66..68].copy_from_slice(&s.links.to_le_bytes());
             b[68..70].copy_from_slice(&s.endpoints.to_le_bytes());
-            (2, 72)
+            b[72..104].copy_from_slice(&sha256(&s.canonical()));
+            (2, 104)
         }
         Commit(v) | Renew(v) => {
             b[48..56].copy_from_slice(&v.to_le_bytes());

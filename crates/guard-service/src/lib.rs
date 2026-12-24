@@ -3,7 +3,7 @@
 //! Only the coordinator has access to Model. Caller is trusted transport metadata.
 #![no_std]
 #![forbid(unsafe_code)]
-use guard_driver_api::{Command, Mock, Request, Snapshot, encode};
+use guard_driver_api::{Command, Mock, Outcome, Request, Snapshot, decode_response, encode};
 
 #[derive(Clone, Copy)]
 pub struct Caller {
@@ -88,9 +88,25 @@ impl Model {
             revision: if first { 0 } else { self.revision },
             network: if first { 0 } else { self.network },
         };
-        let mut buf = [0; 72];
+        let mut buf = [0; 104];
         let frame = encode(r, &mut buf).map_err(|_| Failure::Closed)?;
-        self.device.call(frame, now).map_err(|_| Failure::Closed)
+        let mut reply = [0; 128];
+        let frame = self
+            .device
+            .call(frame, now, &mut reply)
+            .map_err(|_| Failure::Closed)?;
+        let resp = decode_response(frame).map_err(|_| Failure::Closed)?;
+        if resp.opcode != command.opcode()
+            || resp.request_id != self.sequence
+            || resp.session != self.session
+            || resp.network != self.network
+        {
+            return Err(Failure::Closed);
+        }
+        match resp.outcome {
+            Outcome::Ok(_) => Ok(if first { resp.session } else { resp.revision }),
+            Outcome::Denied(_) => Err(Failure::Closed),
+        }
     }
 
     fn handshake(&mut self, now: u64) -> Result<(), Failure> {

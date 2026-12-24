@@ -2,8 +2,14 @@
 use guard_driver_api::*;
 
 const EMPTY: &[u8] = &[];
+const DIGEST: [u8; 32] = [
+    0x84, 0x32, 0x53, 0x35, 0xbc, 0xd9, 0x0e, 0x5c, 0xc7, 0xab, 0x3f, 0x71, 0xb9, 0x38, 0xb4, 0xad,
+    0xc5, 0x15, 0x40, 0x0b, 0x65, 0xc7, 0xf0, 0x39, 0x8d, 0x36, 0x4b, 0x43, 0x49, 0xe3, 0x18, 0x2f,
+];
 const PREP: &[u8] = &[
-    9, 0, 0, 0, 0, 0, 0, 0, 4, 0, 0, 0, 0, 0, 0, 0, 1, 0, 1, 0, 1, 0, 0, 0,
+    9, 0, 0, 0, 0, 0, 0, 0, 4, 0, 0, 0, 0, 0, 0, 0, 1, 0, 1, 0, 1, 0, 0, 0, 0x84, 0x32, 0x53, 0x35,
+    0xbc, 0xd9, 0x0e, 0x5c, 0xc7, 0xab, 0x3f, 0x71, 0xb9, 0x38, 0xb4, 0xad, 0xc5, 0x15, 0x40, 0x0b,
+    0x65, 0xc7, 0xf0, 0x39, 0x8d, 0x36, 0x4b, 0x43, 0x49, 0xe3, 0x18, 0x2f,
 ];
 const BODIES: [&[u8]; 7] = [
     EMPTY,
@@ -28,12 +34,41 @@ fn golden(op: u8) -> Vec<u8> {
     b[12] = b.len() as u8;
     b
 }
+fn denied(code: u32) -> Error {
+    match code {
+        1 => Error::Header,
+        2 => Error::Length,
+        3 => Error::Payload,
+        4 => Error::State,
+        _ => Error::Access,
+    }
+}
+fn call(d: &mut Mock, frame: &[u8], now: u64) -> Result<u64, Error> {
+    let mut out = [0; 128];
+    let f = d.call(frame, now, &mut out)?;
+    let r = decode_response(f).unwrap();
+    assert_eq!(r.network, 4);
+    match r.outcome {
+        Outcome::Ok(_) => Ok(if r.opcode == 1 { r.session } else { r.revision }),
+        Outcome::Denied(code) => Err(denied(code)),
+    }
+}
+fn read(d: &mut Mock, frame: &[u8], now: u64) -> Result<u64, Error> {
+    let mut out = [0; 128];
+    let f = d.read(frame, now, &mut out)?;
+    let r = decode_response(f).unwrap();
+    assert_eq!(r.network, 4);
+    match r.outcome {
+        Outcome::Ok(_) => Ok(if r.opcode == 1 { r.session } else { r.revision }),
+        Outcome::Denied(code) => Err(denied(code)),
+    }
+}
 #[test]
 fn vectors_and_truncation() {
     for op in 1..=7 {
         let b = golden(op);
         let q = decode(&b).unwrap();
-        let mut out = [0; 72];
+        let mut out = [0; 104];
         assert_eq!(encode(q, &mut out).unwrap(), b);
         for n in 0..b.len() {
             assert!(decode(&b[..n]).is_err());
@@ -84,40 +119,40 @@ fn driver() -> Mock {
 #[test]
 fn control_loop() {
     let mut d = driver();
-    assert!(d.call(&golden(2), 1).is_err());
-    d.call(&golden(1), 1).unwrap();
-    assert!(d.call(&golden(1), 1).is_err());
-    d.call(&golden(2), 1).unwrap();
+    assert!(call(&mut d, &golden(2), 1).is_err());
+    call(&mut d, &golden(1), 1).unwrap();
+    assert!(call(&mut d, &golden(1), 1).is_err());
+    call(&mut d, &golden(2), 1).unwrap();
     assert!(!d.active(1));
-    assert!(d.call(&golden(2), 1).is_err());
+    assert!(call(&mut d, &golden(2), 1).is_err());
     let mut replay = golden(6);
     replay[16] = 2;
-    assert!(d.call(&replay, 1).is_err());
-    d.call(&golden(3), 1).unwrap();
+    assert!(call(&mut d, &replay, 1).is_err());
+    call(&mut d, &golden(3), 1).unwrap();
     assert!(d.active(1));
     let mut renew = golden(5);
     renew[32] = 4;
-    d.call(&renew, 2).unwrap();
+    call(&mut d, &renew, 2).unwrap();
     assert!(!d.active(9));
     renew[16] = 6;
     renew[48] = 20;
-    assert!(d.call(&renew, 9).is_err());
+    assert!(call(&mut d, &renew, 9).is_err());
     d.restart(7).unwrap();
     assert!(!d.active(1));
-    assert!(d.call(&golden(6), 1).is_err());
+    assert!(call(&mut d, &golden(6), 1).is_err());
 }
 #[test]
 fn reader_and_forged_snapshot() {
     let mut d = driver();
-    d.call(&golden(1), 1).unwrap();
-    assert!(d.read(&golden(2), 1).is_err());
+    call(&mut d, &golden(1), 1).unwrap();
+    assert!(read(&mut d, &golden(2), 1).is_err());
     let mut forged = golden(2);
     forged[64] = 2;
-    assert!(d.call(&forged, 1).is_err());
-    assert!(d.call(&golden(3), 1).is_err());
-    assert_eq!(d.read(&golden(1), 1), Ok(3));
-    d.read(&diagnostic(6), 1).unwrap();
-    d.read(&diagnostic(7), 1).unwrap();
+    assert!(call(&mut d, &forged, 1).is_err());
+    assert!(call(&mut d, &golden(3), 1).is_err());
+    assert_eq!(read(&mut d, &golden(1), 1), Ok(3));
+    read(&mut d, &diagnostic(6), 1).unwrap();
+    read(&mut d, &diagnostic(7), 1).unwrap();
     assert!(!d.active(1));
 }
 
@@ -125,30 +160,30 @@ fn reader_and_forged_snapshot() {
 fn revoke_and_restart_drop_rights() {
     let mut d = driver();
     for op in 1..=3 {
-        d.call(&golden(op), 1).unwrap();
+        call(&mut d, &golden(op), 1).unwrap();
     }
     let mut revoke = golden(4);
     revoke[32] = 4;
-    d.call(&revoke, 2).unwrap();
+    call(&mut d, &revoke, 2).unwrap();
     assert!(!d.active(2));
     let mut d = driver();
     for op in 1..=3 {
-        d.call(&golden(op), 1).unwrap();
+        call(&mut d, &golden(op), 1).unwrap();
     }
     assert!(d.active(1));
     d.restart(3).unwrap();
     assert!(!d.active(1));
-    assert!(d.call(&golden(2), 2).is_err());
+    assert!(call(&mut d, &golden(2), 2).is_err());
 }
 
 #[test]
 fn diagnostics_cannot_consume_writer_ids() {
     let mut d = driver();
-    d.call(&golden(1), 1).unwrap();
+    call(&mut d, &golden(1), 1).unwrap();
     // The control session is never a valid diagnostic handle.
-    assert_eq!(d.read(&golden(6), 1), Err(Error::State));
-    d.call(&golden(2), 1).unwrap();
-    d.call(&golden(3), 1).unwrap();
+    assert_eq!(read(&mut d, &golden(6), 1), Err(Error::State));
+    call(&mut d, &golden(2), 1).unwrap();
+    call(&mut d, &golden(3), 1).unwrap();
     assert!(d.active(1));
 }
 
@@ -156,11 +191,11 @@ fn diagnostics_cannot_consume_writer_ids() {
 fn stale_diagnostic_frame_cannot_revoke_a_lease() {
     let mut d = driver();
     for op in 1..=3 {
-        d.call(&golden(op), 1).unwrap();
+        call(&mut d, &golden(op), 1).unwrap();
     }
-    assert_eq!(d.read(&golden(7), 2), Err(Error::State));
+    assert_eq!(read(&mut d, &golden(7), 2), Err(Error::State));
     assert!(d.active(2));
-    assert_eq!(d.read(&golden(6), 0), Err(Error::State));
+    assert_eq!(read(&mut d, &golden(6), 0), Err(Error::State));
     assert!(d.active(2));
     assert!(!d.active(4));
 }
@@ -174,37 +209,37 @@ fn diagnostic(op: u8) -> Vec<u8> {
 #[test]
 fn separate_reader_replay_and_restart() {
     let mut d = driver();
-    assert_eq!(d.read(&golden(1), 1), Err(Error::State));
-    d.call(&golden(1), 1).unwrap();
-    assert_eq!(d.read(&golden(1), 1), Ok(3));
-    assert_eq!(d.read(&diagnostic(2), 1), Err(Error::Access));
-    assert_eq!(d.read(&diagnostic(6), 1), Ok(3));
-    assert_eq!(d.read(&diagnostic(6), 1), Err(Error::State));
+    assert_eq!(read(&mut d, &golden(1), 1), Err(Error::State));
+    call(&mut d, &golden(1), 1).unwrap();
+    assert_eq!(read(&mut d, &golden(1), 1), Ok(3));
+    assert_eq!(read(&mut d, &diagnostic(2), 1), Err(Error::Access));
+    assert_eq!(read(&mut d, &diagnostic(6), 1), Ok(3));
+    assert_eq!(read(&mut d, &diagnostic(6), 1), Err(Error::State));
     let mut changed = diagnostic(7);
     changed[16] = 6;
-    assert_eq!(d.read(&changed, 1), Err(Error::State));
-    d.call(&golden(2), 1).unwrap();
-    d.call(&golden(3), 1).unwrap();
-    assert_eq!(d.read(&diagnostic(7), 2), Err(Error::State));
+    assert_eq!(read(&mut d, &changed, 1), Err(Error::State));
+    call(&mut d, &golden(2), 1).unwrap();
+    call(&mut d, &golden(3), 1).unwrap();
+    assert_eq!(read(&mut d, &diagnostic(7), 2), Err(Error::State));
     assert!(d.active(2));
     assert_eq!(d.restart(3), Err(Error::State));
     assert!(!d.active(2));
     d.restart(4).unwrap();
-    d.call(&golden(1), 3).unwrap();
-    assert_eq!(d.read(&golden(1), 3), Ok(5));
-    assert_eq!(d.read(&diagnostic(6), 3), Err(Error::State));
+    call(&mut d, &golden(1), 3).unwrap();
+    assert_eq!(read(&mut d, &golden(1), 3), Ok(5));
+    assert_eq!(read(&mut d, &diagnostic(6), 3), Err(Error::State));
 }
 
 #[test]
 fn reader_cannot_advance_writer_clock_or_exhaust_writer_ids() {
     let mut d = driver();
-    d.call(&golden(1), 1).unwrap();
-    d.call(&golden(2), 1).unwrap();
-    assert_eq!(d.read(&golden(1), 1), Ok(3));
+    call(&mut d, &golden(1), 1).unwrap();
+    call(&mut d, &golden(2), 1).unwrap();
+    assert_eq!(read(&mut d, &golden(1), 1), Ok(3));
     let mut status = diagnostic(6);
     status[16..24].copy_from_slice(&u64::MAX.to_le_bytes());
-    assert_eq!(d.read(&status, u64::MAX), Ok(3));
-    assert_eq!(d.call(&golden(3), 2), Ok(4));
+    assert_eq!(read(&mut d, &status, u64::MAX), Ok(3));
+    assert_eq!(call(&mut d, &golden(3), 2), Ok(4));
     assert!(d.active(2));
     assert!(!d.active(5));
 }
@@ -213,7 +248,124 @@ fn reader_cannot_advance_writer_clock_or_exhaust_writer_ids() {
 fn reader_session_cannot_wrap() {
     let mut d = driver();
     d.restart(u64::MAX).unwrap();
-    assert_eq!(d.call(&golden(1), 1), Ok(u64::MAX));
-    assert_eq!(d.read(&golden(1), 1), Err(Error::State));
-    assert_eq!(d.read(&diagnostic(6), 1), Err(Error::State));
+    assert_eq!(call(&mut d, &golden(1), 1), Ok(u64::MAX));
+    assert_eq!(read(&mut d, &golden(1), 1), Err(Error::State));
+    assert_eq!(read(&mut d, &diagnostic(6), 1), Err(Error::State));
+}
+
+#[test]
+fn response_frames_carry_echoes_and_state() {
+    let mut d = driver();
+    let mut out = [0; 128];
+    {
+        let f = d.call(&golden(1), 1, &mut out).unwrap();
+        let r = decode_response(f).unwrap();
+        assert_eq!(
+            (r.opcode, r.request_id, r.session, r.revision, r.network),
+            (1, 1, 2, 3, 4)
+        );
+        assert!(matches!(
+            r.outcome,
+            Outcome::Ok(Reply::Capabilities {
+                build: 0x0001_0000,
+                families: 3,
+                max_apps: 128,
+                max_links: 32,
+                max_endpoints: 64,
+                max_frame: 65536,
+                caps: 1,
+            })
+        ));
+    }
+    {
+        let f = d.call(&golden(2), 1, &mut out).unwrap();
+        let r = decode_response(f).unwrap();
+        assert_eq!((r.opcode, r.request_id, r.revision), (2, 2, 3));
+        assert_eq!(
+            r.outcome,
+            Outcome::Ok(Reply::Prepared {
+                snapshot: 9,
+                revision: 4,
+                checksum: DIGEST,
+            })
+        );
+    }
+    {
+        let f = d.call(&golden(3), 1, &mut out).unwrap();
+        let r = decode_response(f).unwrap();
+        assert_eq!((r.opcode, r.revision), (3, 4));
+        assert_eq!(
+            r.outcome,
+            Outcome::Ok(Reply::Committed {
+                revision: 4,
+                revoked: 0,
+            })
+        );
+    }
+    {
+        let mut status = golden(6);
+        status[32] = 4;
+        let f = d.call(&status, 1, &mut out).unwrap();
+        let r = decode_response(f).unwrap();
+        assert_eq!(
+            r.outcome,
+            Outcome::Ok(Reply::Status {
+                deadline: 4,
+                flags: 1,
+            })
+        );
+        status[16] = 7;
+        let f = d.call(&status, 4, &mut out).unwrap();
+        let r = decode_response(f).unwrap();
+        assert_eq!(
+            r.outcome,
+            Outcome::Ok(Reply::Status {
+                deadline: 0,
+                flags: 0,
+            })
+        );
+    }
+    {
+        let mut revoke = golden(4);
+        revoke[32] = 4;
+        revoke[16] = 8;
+        let f = d.call(&revoke, 5, &mut out).unwrap();
+        let r = decode_response(f).unwrap();
+        assert_eq!(r.outcome, Outcome::Ok(Reply::Revoked { number: 1 }));
+        revoke[16] = 10;
+        let f = d.call(&revoke, 5, &mut out).unwrap();
+        let r = decode_response(f).unwrap();
+        assert_eq!(r.outcome, Outcome::Ok(Reply::Revoked { number: 2 }));
+    }
+    {
+        let mut stale = golden(7);
+        stale[16] = 11;
+        let f = d.call(&stale, 5, &mut out).unwrap();
+        let r = decode_response(f).unwrap();
+        assert_eq!((r.opcode, r.request_id, r.session), (7, 11, 2));
+        assert_eq!(r.outcome, Outcome::Denied(4));
+    }
+    {
+        let mut events = golden(7);
+        events[32] = 4;
+        events[16] = 12;
+        let f = d.call(&events, 5, &mut out).unwrap();
+        let r = decode_response(f).unwrap();
+        assert!(matches!(
+            r.outcome,
+            Outcome::Ok(Reply::Events {
+                next_cursor: 0,
+                lost: 0,
+                data: &[],
+            })
+        ));
+    }
+    {
+        let f = d.read(&golden(1), 5, &mut out).unwrap();
+        let r = decode_response(f).unwrap();
+        assert_eq!((r.opcode, r.session), (1, 3));
+        let f = d.read(&diagnostic(6), 5, &mut out).unwrap();
+        let r = decode_response(f).unwrap();
+        assert_eq!((r.opcode, r.session, r.revision), (6, 3, 4));
+    }
 }
