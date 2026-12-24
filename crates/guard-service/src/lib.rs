@@ -3,7 +3,9 @@
 //! Only the coordinator has access to Model. Caller is trusted transport metadata.
 #![no_std]
 #![forbid(unsafe_code)]
-use guard_driver_api::{Command, Mock, Outcome, Request, Snapshot, decode_response, encode};
+use guard_driver_api::{
+    Command, Mock, Outcome, Records, Request, Snapshot, decode_response, encode, encode_prepare,
+};
 
 #[derive(Clone, Copy)]
 pub struct Caller {
@@ -45,6 +47,7 @@ pub struct Model {
     owner: u64,
     network: u64,
     verified: Snapshot,
+    records: Records,
     revision: u64,
     journal: Option<Journal>,
     closed: bool,
@@ -70,12 +73,20 @@ impl Model {
             owner,
             network,
             verified,
+            records: Records::default(),
             revision,
             journal: None,
             closed: true,
         };
         m.handshake(0)?;
         Ok(m)
+    }
+
+    /// The catalog records accompany the prequalified snapshot; clients cannot supply them.
+    pub fn with_records(mut self, rec: Records) -> Self {
+        self.device.trust_records(rec.clone());
+        self.records = rec;
+        self
     }
 
     fn send(&mut self, command: Command, now: u64) -> Result<u64, Failure> {
@@ -88,8 +99,13 @@ impl Model {
             revision: if first { 0 } else { self.revision },
             network: if first { 0 } else { self.network },
         };
-        let mut buf = [0; 104];
-        let frame = encode(r, &mut buf).map_err(|_| Failure::Closed)?;
+        let mut buf = [0; 10408];
+        let frame = if matches!(command, Command::Prepare(_)) {
+            encode_prepare(r, &self.records, &mut buf)
+        } else {
+            encode(r, &mut buf)
+        }
+        .map_err(|_| Failure::Closed)?;
         let mut reply = [0; 132];
         let frame = self
             .device

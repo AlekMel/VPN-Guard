@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
-use guard_driver_api::Snapshot;
+use guard_driver_api::{AppRecord, EndpointRecord, FlowClass, LinkRecord, Records, Snapshot};
 use guard_service::*;
 
 fn admin() -> Caller {
@@ -24,6 +24,25 @@ fn service() -> Model {
         },
     )
     .unwrap()
+    .with_records(Records {
+        apps: vec![AppRecord {
+            image_hash: [1; 32],
+            sid_hash: [2; 32],
+            class: FlowClass::Direct,
+            autonomy: true,
+        }],
+        links: vec![LinkRecord {
+            interface_guid: [3; 16],
+            family: 4,
+            priority: 0,
+        }],
+        endpoints: vec![EndpointRecord {
+            address: [4; 16],
+            port: 443,
+            protocol: 6,
+            family: 4,
+        }],
+    })
 }
 
 #[test]

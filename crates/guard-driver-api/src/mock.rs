@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 use super::{
-    Command::*, Error, Outcome, Reply, Request, Response, Result, Snapshot, decode, encode_response,
+    Command::*, Error, Outcome, Records, Reply, Request, Response, Result, Snapshot, decode,
+    encode_response, prepare_records,
 };
 
 #[derive(Default)]
@@ -16,6 +17,7 @@ pub struct Mock {
     revision: u64,
     network: u64,
     trusted: Snapshot,
+    trusted_records: Records,
     reader: Reader,
     last: u64,
     clock: u64,
@@ -50,6 +52,7 @@ impl Mock {
             revision,
             network,
             trusted,
+            trusted_records: Records::default(),
             reader: Reader::default(),
             last: 0,
             clock: 0,
@@ -61,13 +64,19 @@ impl Mock {
     pub fn active(&self, now: u64) -> bool {
         now >= self.clock && now < self.deadline
     }
+    /// The catalog records are prequalified fixtures, never request payload authority.
+    pub fn trust_records(&mut self, rec: Records) {
+        self.trusted_records = rec;
+    }
     pub fn restart(&mut self, session: u64) -> Result<()> {
         self.deadline = 0;
         self.prepared = None;
         if session <= self.session.max(self.reader.session) {
             return Err(Error::State);
         }
+        let records = core::mem::take(&mut self.trusted_records);
         *self = Self::new(session, self.revision, self.network, self.trusted);
+        self.trusted_records = records;
         Ok(())
     }
     fn status(&self, now: u64) -> Reply<'static> {
@@ -149,14 +158,19 @@ impl Mock {
     }
     pub fn call<'o>(&mut self, b: &[u8], now: u64, out: &'o mut [u8]) -> Result<&'o [u8]> {
         let r = decode(b)?;
-        let result = self.writer(&r, now);
+        let rec = if matches!(r.command, Prepare(_)) {
+            prepare_records(b)?
+        } else {
+            Records::default()
+        };
+        let result = self.writer(&r, &rec, now);
         match result {
             Ok(reply) => self.frame(&r, self.session, Outcome::Ok(reply), out),
             Err(e) if self.session == 0 => Err(e),
             Err(e) => self.frame(&r, self.session, Outcome::Denied(denied_code(e)), out),
         }
     }
-    fn writer(&mut self, r: &Request, now: u64) -> Result<Reply<'static>> {
+    fn writer(&mut self, r: &Request, rec: &Records, now: u64) -> Result<Reply<'static>> {
         if now < self.clock {
             self.deadline = 0;
             self.prepared = None;
@@ -189,7 +203,7 @@ impl Mock {
             Prepare(s) => {
                 self.deadline = 0;
                 self.prepared = None;
-                if s != self.trusted {
+                if s != self.trusted || *rec != self.trusted_records {
                     return Err(Error::Access);
                 }
                 self.prepared = Some(now.checked_add(3).ok_or(Error::State)?);
@@ -197,7 +211,7 @@ impl Mock {
                     snapshot: s.id,
                     revision: s.revision,
                     checksum: super::sha256(&s.canonical()),
-                    section_digest: super::section_digest(&[], &[], &[]),
+                    section_digest: rec.digest(),
                 })
             }
             Commit(id) => {

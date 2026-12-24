@@ -6,7 +6,9 @@ mod records;
 mod response;
 mod sha256;
 pub use mock::Mock;
-pub use records::{AppRecord, EndpointRecord, FlowClass, LinkRecord, section_digest};
+pub use records::{
+    AppRecord, EndpointRecord, FlowClass, LinkRecord, Records, decode_records, section_digest,
+};
 pub use response::{Outcome, Reply, Response, decode_response, encode_response};
 pub use sha256::sha256;
 
@@ -97,8 +99,9 @@ pub fn decode(b: &[u8]) -> Result<Request> {
     use Command::*;
     let command = match (op, b.len()) {
         (1, 48) => Capabilities,
-        (2, 104)
-            if q(48)? > 0
+        (2, n)
+            if n >= 104
+                && q(48)? > 0
                 && q(56)? > revision
                 && w(64)? <= 128
                 && w(66)? <= 32
@@ -115,6 +118,11 @@ pub fn decode(b: &[u8]) -> Result<Request> {
             if sha256(&s.canonical()) != bytes(b, 72)? {
                 return Err(Error::Payload);
             }
+            let (a, l, e) = (s.apps as usize, s.links as usize, s.endpoints as usize);
+            if n != 104 + a * AppRecord::LEN + l * LinkRecord::LEN + e * EndpointRecord::LEN {
+                return Err(Error::Payload);
+            }
+            decode_records(b, a, l, e)?;
             Prepare(s)
         }
         (3, 56) if q(48)? > 0 => Commit(q(48)?),
@@ -136,9 +144,18 @@ pub fn decode(b: &[u8]) -> Result<Request> {
     })
 }
 
-pub fn encode(r: Request, out: &mut [u8]) -> Result<&[u8]> {
+/// The record section of a validated Prepare frame, parsed into owned records.
+pub fn prepare_records(b: &[u8]) -> Result<Records> {
+    match decode(b)?.command {
+        Command::Prepare(s) => {
+            decode_records(b, s.apps as usize, s.links as usize, s.endpoints as usize)
+        }
+        _ => Err(Error::Payload),
+    }
+}
+
+fn head(r: &Request, b: &mut [u8; 104]) -> Result<(u8, usize)> {
     use Command::*;
-    let mut b = [0u8; 104];
     b[..4].copy_from_slice(b"VG01");
     b[4] = 1;
     for (dst, n) in b[16..48]
@@ -147,7 +164,7 @@ pub fn encode(r: Request, out: &mut [u8]) -> Result<&[u8]> {
     {
         dst.copy_from_slice(&n.to_le_bytes());
     }
-    let (op, len) = match r.command {
+    Ok(match r.command {
         Capabilities => (1, 48),
         Prepare(s) => {
             b[48..56].copy_from_slice(&s.id.to_le_bytes());
@@ -169,12 +186,62 @@ pub fn encode(r: Request, out: &mut [u8]) -> Result<&[u8]> {
             b[56..60].copy_from_slice(&limit.to_le_bytes());
             (7, 64)
         }
-    };
-    b[8] = op;
-    b[12] = len;
-    let frame = &b[..usize::from(len)];
+    })
+}
+
+fn finish<'o>(frame: &[u8], out: &'o mut [u8]) -> Result<&'o [u8]> {
     decode(frame)?;
     let dest = out.get_mut(..frame.len()).ok_or(Error::Length)?;
     dest.copy_from_slice(frame);
+    Ok(dest)
+}
+
+/// A Prepare with a nonempty record section must be encoded with [`encode_prepare`].
+pub fn encode(r: Request, out: &mut [u8]) -> Result<&[u8]> {
+    if let Command::Prepare(s) = r.command {
+        if (s.apps, s.links, s.endpoints) != (0, 0, 0) {
+            return Err(Error::Payload);
+        }
+    }
+    let mut b = [0u8; 104];
+    let (op, len) = head(&r, &mut b)?;
+    b[8] = op;
+    b[12..16].copy_from_slice(&(len as u32).to_le_bytes());
+    finish(&b[..len], out)
+}
+
+pub fn encode_prepare<'o>(r: Request, rec: &Records, out: &'o mut [u8]) -> Result<&'o [u8]> {
+    let Command::Prepare(s) = r.command else {
+        return Err(Error::Payload);
+    };
+    if (s.apps as usize, s.links as usize, s.endpoints as usize)
+        != (rec.apps.len(), rec.links.len(), rec.endpoints.len())
+    {
+        return Err(Error::Payload);
+    }
+    let total = 104 + rec.section_len();
+    if total > 65536 {
+        return Err(Error::Length);
+    }
+    let mut b = [0u8; 104];
+    let (op, _) = head(&r, &mut b)?;
+    b[8] = op;
+    b[12..16].copy_from_slice(&(total as u32).to_le_bytes());
+    let dest = out.get_mut(..total).ok_or(Error::Length)?;
+    dest[..104].copy_from_slice(&b);
+    let mut i = 104;
+    for a in &rec.apps {
+        dest[i..i + AppRecord::LEN].copy_from_slice(&a.canonical());
+        i += AppRecord::LEN;
+    }
+    for l in &rec.links {
+        dest[i..i + LinkRecord::LEN].copy_from_slice(&l.canonical());
+        i += LinkRecord::LEN;
+    }
+    for e in &rec.endpoints {
+        dest[i..i + EndpointRecord::LEN].copy_from_slice(&e.canonical());
+        i += EndpointRecord::LEN;
+    }
+    decode(dest)?;
     Ok(dest)
 }

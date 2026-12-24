@@ -73,6 +73,87 @@ impl EndpointRecord {
     }
 }
 
+/// Owned record section: the Prepare payload tail or the trusted catalog copy.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Records {
+    pub apps: alloc::vec::Vec<AppRecord>,
+    pub links: alloc::vec::Vec<LinkRecord>,
+    pub endpoints: alloc::vec::Vec<EndpointRecord>,
+}
+impl Records {
+    pub fn digest(&self) -> [u8; 32] {
+        section_digest(&self.apps, &self.links, &self.endpoints)
+    }
+    pub fn section_len(&self) -> usize {
+        self.apps.len() * AppRecord::LEN
+            + self.links.len() * LinkRecord::LEN
+            + self.endpoints.len() * EndpointRecord::LEN
+    }
+}
+
+/// Parse the record section of a Prepare frame (canonical bytes start at 104).
+pub fn decode_records(
+    b: &[u8],
+    apps: usize,
+    links: usize,
+    endpoints: usize,
+) -> super::Result<Records> {
+    use super::{Error, bytes};
+    let mut rec = Records::default();
+    let mut i = 104;
+    for _ in 0..apps {
+        let class = match *b.get(i + 64).ok_or(Error::Length)? {
+            1 => FlowClass::Direct,
+            2 => FlowClass::VpnOnly,
+            3 => FlowClass::Link,
+            _ => return Err(Error::Payload),
+        };
+        let autonomy = *b.get(i + 65).ok_or(Error::Length)?;
+        if autonomy > 1 {
+            return Err(Error::Payload);
+        }
+        rec.apps.push(AppRecord {
+            image_hash: bytes(b, i)?,
+            sid_hash: bytes(b, i + 32)?,
+            class,
+            autonomy: autonomy == 1,
+        });
+        i += AppRecord::LEN;
+    }
+    for _ in 0..links {
+        let family = *b.get(i + 16).ok_or(Error::Length)?;
+        let priority = *b.get(i + 17).ok_or(Error::Length)?;
+        if ![4, 6].contains(&family) || priority as usize >= links {
+            return Err(Error::Payload);
+        }
+        if rec.links.iter().any(|l| l.priority == priority) {
+            return Err(Error::Payload);
+        }
+        rec.links.push(LinkRecord {
+            interface_guid: bytes(b, i)?,
+            family,
+            priority,
+        });
+        i += LinkRecord::LEN;
+    }
+    for _ in 0..endpoints {
+        let port = u16::from_le_bytes(bytes(b, i + 16)?);
+        let protocol = *b.get(i + 18).ok_or(Error::Length)?;
+        let family = *b.get(i + 19).ok_or(Error::Length)?;
+        if port == 0 || ![6, 17].contains(&protocol) || ![4, 6].contains(&family) {
+            return Err(Error::Payload);
+        }
+        rec.endpoints.push(EndpointRecord {
+            address: bytes(b, i)?,
+            port,
+            protocol,
+            family,
+        });
+        i += EndpointRecord::LEN;
+    }
+    Ok(rec)
+}
+
 /// Digest over an ordered record section (apps, then links, then endpoints).
 pub fn section_digest(
     apps: &[AppRecord],

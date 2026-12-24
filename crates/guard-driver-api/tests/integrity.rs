@@ -52,15 +52,46 @@ fn canonical_bytes_and_digest() {
     );
     assert_eq!(sha256(&c), SUM);
 }
+fn fixture_records() -> Records {
+    Records {
+        apps: vec![AppRecord {
+            image_hash: SUM,
+            sid_hash: [0x22; 32],
+            class: FlowClass::Direct,
+            autonomy: true,
+        }],
+        links: vec![LinkRecord {
+            interface_guid: [0x33; 16],
+            family: 4,
+            priority: 0,
+        }],
+        endpoints: vec![EndpointRecord {
+            address: [0x44; 16],
+            port: 10086,
+            protocol: 6,
+            family: 4,
+        }],
+    }
+}
 fn prepare() -> Vec<u8> {
     let mut b = vec![
-        86, 71, 48, 49, 1, 0, 0, 0, 2, 0, 0, 0, 104, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 2, 0, 0, 0,
+        86, 71, 48, 49, 1, 0, 0, 0, 2, 0, 0, 0, 208, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 2, 0, 0, 0,
         0, 0, 0, 0, 3, 0, 0, 0, 0, 0, 0, 0, 4, 0, 0, 0, 0, 0, 0, 0,
     ];
     b.extend([
         9, 0, 0, 0, 0, 0, 0, 0, 4, 0, 0, 0, 0, 0, 0, 0, 1, 0, 1, 0, 1, 0, 0, 0,
     ]);
     b.extend(SUM);
+    let rec = fixture_records();
+    for a in &rec.apps {
+        b.extend(a.canonical());
+    }
+    for l in &rec.links {
+        b.extend(l.canonical());
+    }
+    for e in &rec.endpoints {
+        b.extend(e.canonical());
+    }
     b
 }
 #[test]
@@ -68,8 +99,8 @@ fn prepare_carries_a_verified_digest() {
     let b = prepare();
     let r = decode(&b).unwrap();
     assert_eq!(r.command, Command::Prepare(fixture()));
-    let mut out = [0; 104];
-    assert_eq!(encode(r, &mut out).unwrap(), b);
+    let mut out = [0; 208];
+    assert_eq!(encode_prepare(r, &fixture_records(), &mut out).unwrap(), b);
     for n in 0..b.len() {
         assert!(decode(&b[..n]).is_err());
     }

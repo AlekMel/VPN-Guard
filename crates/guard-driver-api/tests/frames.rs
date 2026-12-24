@@ -9,8 +9,36 @@ const DIGEST: [u8; 32] = [
 const PREP: &[u8] = &[
     9, 0, 0, 0, 0, 0, 0, 0, 4, 0, 0, 0, 0, 0, 0, 0, 1, 0, 1, 0, 1, 0, 0, 0, 0x84, 0x32, 0x53, 0x35,
     0xbc, 0xd9, 0x0e, 0x5c, 0xc7, 0xab, 0x3f, 0x71, 0xb9, 0x38, 0xb4, 0xad, 0xc5, 0x15, 0x40, 0x0b,
-    0x65, 0xc7, 0xf0, 0x39, 0x8d, 0x36, 0x4b, 0x43, 0x49, 0xe3, 0x18, 0x2f,
+    0x65, 0xc7, 0xf0, 0x39, 0x8d, 0x36, 0x4b, 0x43, 0x49, 0xe3, 0x18, 0x2f, 0x84, 0x32, 0x53, 0x35,
+    0xbc, 0xd9, 0x0e, 0x5c, 0xc7, 0xab, 0x3f, 0x71, 0xb9, 0x38, 0xb4, 0xad, 0xc5, 0x15, 0x40, 0x0b,
+    0x65, 0xc7, 0xf0, 0x39, 0x8d, 0x36, 0x4b, 0x43, 0x49, 0xe3, 0x18, 0x2f, 0x22, 0x22, 0x22, 0x22,
+    0x22, 0x22, 0x22, 0x22, 0x22, 0x22, 0x22, 0x22, 0x22, 0x22, 0x22, 0x22, 0x22, 0x22, 0x22, 0x22,
+    0x22, 0x22, 0x22, 0x22, 0x22, 0x22, 0x22, 0x22, 0x22, 0x22, 0x22, 0x22, 1, 1, 0x33, 0x33, 0x33,
+    0x33, 0x33, 0x33, 0x33, 0x33, 0x33, 0x33, 0x33, 0x33, 0x33, 0x33, 0x33, 0x33, 4, 0, 0x44, 0x44,
+    0x44, 0x44, 0x44, 0x44, 0x44, 0x44, 0x44, 0x44, 0x44, 0x44, 0x44, 0x44, 0x44, 0x44, 0x66, 0x27,
+    6, 4,
 ];
+fn fixture_records() -> Records {
+    Records {
+        apps: vec![AppRecord {
+            image_hash: DIGEST,
+            sid_hash: [0x22; 32],
+            class: FlowClass::Direct,
+            autonomy: true,
+        }],
+        links: vec![LinkRecord {
+            interface_guid: [0x33; 16],
+            family: 4,
+            priority: 0,
+        }],
+        endpoints: vec![EndpointRecord {
+            address: [0x44; 16],
+            port: 10086,
+            protocol: 6,
+            family: 4,
+        }],
+    }
+}
 const BODIES: [&[u8]; 7] = [
     EMPTY,
     PREP,
@@ -33,6 +61,13 @@ fn golden(op: u8) -> Vec<u8> {
     b.extend(BODIES[op as usize - 1]);
     b[12] = b.len() as u8;
     b
+}
+fn enc(op: u8, q: Request, out: &mut [u8]) -> Result<&[u8], Error> {
+    if op == 2 {
+        encode_prepare(q, &fixture_records(), out)
+    } else {
+        encode(q, out)
+    }
 }
 fn denied(code: u32) -> Error {
     match code {
@@ -68,11 +103,11 @@ fn vectors_and_truncation() {
     for op in 1..=7 {
         let b = golden(op);
         let q = decode(&b).unwrap();
-        let mut out = [0; 104];
-        assert_eq!(encode(q, &mut out).unwrap(), b);
+        let mut out = [0; 208];
+        assert_eq!(enc(op, q, &mut out).unwrap(), b);
         for n in 0..b.len() {
             assert!(decode(&b[..n]).is_err());
-            assert!(encode(q, &mut out[..n]).is_err());
+            assert!(enc(op, q, &mut out[..n]).is_err());
         }
         for i in [0, 4, 6, 8, 10, 12, 16, 24, 32, 40] {
             let mut bad = b.clone();
@@ -103,7 +138,7 @@ fn limits_and_reserved() {
 }
 
 fn driver() -> Mock {
-    Mock::new(
+    let mut d = Mock::new(
         2,
         3,
         4,
@@ -114,7 +149,37 @@ fn driver() -> Mock {
             links: 1,
             endpoints: 1,
         },
-    )
+    );
+    d.trust_records(fixture_records());
+    d
+}
+#[test]
+fn prepare_record_section_is_validated() {
+    let b = golden(2);
+    assert_eq!(prepare_records(&b).unwrap(), fixture_records());
+    for i in [168, 186, 187, 206, 207] {
+        let mut bad = b.clone();
+        bad[i] ^= 1;
+        assert!(decode(&bad).is_err(), "byte {i}");
+    }
+    let mut bad = b.clone();
+    bad[169] = 2;
+    assert!(decode(&bad).is_err());
+    let mut bad = b.clone();
+    bad[204] = 0;
+    bad[205] = 0;
+    assert!(decode(&bad).is_err());
+    let mut bad = b.clone();
+    bad.truncate(207);
+    bad[12..16].copy_from_slice(&207u32.to_le_bytes());
+    assert!(decode(&bad).is_err());
+    let mut bad = b.clone();
+    bad[64] = 2;
+    assert!(decode(&bad).is_err());
+    let q = decode(&b).unwrap();
+    let mut out = [0; 208];
+    assert!(encode_prepare(q, &Records::default(), &mut out).is_err());
+    assert!(encode(q, &mut out).is_err());
 }
 #[test]
 fn control_loop() {
@@ -287,7 +352,7 @@ fn response_frames_carry_echoes_and_state() {
                 snapshot: 9,
                 revision: 4,
                 checksum: DIGEST,
-                section_digest: sha256(b""),
+                section_digest: fixture_records().digest(),
             })
         );
     }
