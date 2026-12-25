@@ -90,7 +90,7 @@ pub fn decode_response(b: &[u8]) -> Result<Response<'_>> {
     let outcome = if status == 0 {
         Outcome::Ok(match (op, b.len()) {
             (1, 72)
-                if d(52)? == 0x0001_0000
+                if d(52)? == 0x0001_0001
                     && (1..=3).contains(&w(56)?)
                     && (1..=128).contains(&w(58)?)
                     && (1..=32).contains(&w(60)?)

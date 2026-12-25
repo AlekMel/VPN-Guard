@@ -9,7 +9,8 @@ pub struct ImageKey<'a> {
     pub volume: u64,
     pub file: u128,
     pub sha256: [u8; 32],
-    pub publisher: u64,
+    /// Full SHA-256 of the approved Authenticode leaf certificate DER.
+    pub publisher: [u8; 32],
     pub signed: bool,
 }
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -143,7 +144,7 @@ impl Control {
             || !owner.image.signed
             || owner.image.file == 0
             || owner.image.volume == 0
-            || owner.image.publisher == 0
+            || owner.image.publisher == [0; 32]
             || owner.image.sha256 == [0; 32]
             || owner.image.path.is_empty()
             || owner.principal.sid.is_empty()

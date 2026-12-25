@@ -129,7 +129,7 @@ fn fixture(c: &Control) -> (Processes<1>, FlowProof<'static>) {
                 volume: 1,
                 file: 2,
                 sha256: [1; 32],
-                publisher: 9,
+                publisher: [9; 32],
                 signed: true,
             },
             principal: Principal {
@@ -236,6 +236,23 @@ fn narrow_transport_before_tun() {
         window: f.window,
     });
     assert_eq!(c.authorize(6, &t, g, f, observe(f)), Ok(Class::Transport));
+    let mut changed = f;
+    changed.owner.image.publisher[31] ^= 1;
+    assert_eq!(
+        c.authorize(6, &t, g, changed, observe(changed)),
+        Err(Fault::Owner)
+    );
+    changed.owner.image.publisher = [0; 32];
+    let empty = Grant::Transport(TransportGrant {
+        owner: changed.owner,
+        link: f.link,
+        peer: f.peer,
+        window: f.window,
+    });
+    assert_eq!(
+        c.authorize(6, &t, empty, changed, observe(changed)),
+        Err(Fault::Owner)
+    );
     f.peer.port += 1;
     assert_eq!(c.authorize(6, &t, g, f, observe(f)), Err(Fault::Endpoint));
     f.link.role = Role::Tunnel;

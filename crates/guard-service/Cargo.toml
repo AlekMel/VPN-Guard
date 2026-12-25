@@ -8,3 +8,9 @@ publish.workspace = true
 
 [dependencies]
 guard-driver-api = { path = "../guard-driver-api" }
+guard-policy = { path = "../guard-policy" }
+guard-dns = { path = "../guard-dns" }
+guard-vpn = { path = "../guard-vpn" }
+
+[dev-dependencies]
+guard-runtime = { path = "../guard-runtime" }

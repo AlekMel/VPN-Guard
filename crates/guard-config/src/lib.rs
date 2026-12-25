@@ -7,7 +7,7 @@ mod validate;
 pub use diff::{Change, Preview, diff};
 use schema::{Row, Value};
 use std::collections::BTreeMap;
-pub use validate::parse;
+pub use validate::{endpoint_candidate, parse};
 
 #[derive(Debug, PartialEq, Eq, Clone, Copy)]
 pub enum ErrorKind {

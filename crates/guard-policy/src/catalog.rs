@@ -4,11 +4,21 @@
 //! which subject those facts establish. A changed image never becomes Direct.
 use crate::Subject;
 
+/// Evidence from the trusted adapter for this candidate and Direct profile.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ImageProof {
+    /// The approved image identity and hash match.
+    Match,
+    /// The adapter established that a previously approved profile changed image.
+    Replaced,
+    /// Unrelated executable or insufficient evidence to identify the profile.
+    Unknown,
+}
+
 /// Facts measured by the Windows adapter for a catalog candidate process.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct DirectFacts {
-    /// Process image hash equals the catalog Direct record hash.
-    pub image_match: bool,
+    pub image: ImageProof,
     /// SHA-256 of the process token SID equals the record SID hash.
     pub sid_match: bool,
     /// Creation time matches the per-PID baseline (no PID reuse).
@@ -21,12 +31,15 @@ pub struct DirectFacts {
     pub adapter: u64,
 }
 
-/// A failed instance proof quarantines the candidate: a reused PID must not
-/// inherit the previous owner's permits. A failed image or SID proof is simply
-/// not the catalog subject.
+/// A confirmed replacement or a reused PID cannot inherit a Direct grant.
 #[must_use]
 pub fn direct_subject(f: DirectFacts) -> Subject {
-    if !f.image_match || !f.sid_match {
+    match f.image {
+        ImageProof::Replaced => return Subject::Quarantined,
+        ImageProof::Unknown => return Subject::Unknown,
+        ImageProof::Match => {}
+    }
+    if !f.sid_match {
         return Subject::Unknown;
     }
     if !f.instance_ok {

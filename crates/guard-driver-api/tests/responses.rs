@@ -11,7 +11,7 @@ const SECTION: [u8; 32] = [
 ];
 const BODIES: [&[u8]; 7] = [
     &[
-        0x00, 0x00, 0x01, 0x00, 3, 0, 128, 0, 32, 0, 64, 0, 0x00, 0x00, 0x01, 0x00, 1, 0, 0, 0,
+        0x01, 0x00, 0x01, 0x00, 3, 0, 128, 0, 32, 0, 64, 0, 0x00, 0x00, 0x01, 0x00, 1, 0, 0, 0,
     ],
     &[
         9, 0, 0, 0, 0, 0, 0, 0, 4, 0, 0, 0, 0, 0, 0, 0, 0x84, 0x32, 0x53, 0x35, 0xbc, 0xd9, 0x0e,
@@ -42,7 +42,7 @@ fn golden(op: u8) -> Vec<u8> {
 fn reply(op: u8) -> Reply<'static> {
     match op {
         1 => Reply::Capabilities {
-            build: 0x0001_0000,
+            build: 0x0001_0001,
             families: 3,
             max_apps: 128,
             max_links: 32,

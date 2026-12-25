@@ -54,6 +54,11 @@ fn enrollment(r: &Row, p: &str, keys: &str, out: &mut Vec<String>) -> Result<(),
     Ok(())
 }
 
+/// Syntactic filter only. This does not establish approval or reachability.
+pub fn endpoint_candidate(ip: IpAddr) -> bool {
+    placeholder(ip) == Some(false)
+}
+
 // Only global unicast candidates. Documentation ranges are placeholders.
 fn placeholder(ip: IpAddr) -> Option<bool> {
     match ip {

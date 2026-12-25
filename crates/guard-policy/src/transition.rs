@@ -31,6 +31,22 @@ pub struct ProofWindow {
     deadline: u64,
 }
 
+impl ProofWindow {
+    /// Correlation only. The live Control still has to check boot, generation
+    /// and ownership of the tunnel claim before each authorization.
+    pub fn matches_device(self, session: u64, network: u64, revision: u64, now: u64) -> bool {
+        self.session == session
+            && self.epoch.network == network
+            && self.epoch.policy == revision
+            && self.issued <= now
+            && now < self.deadline
+    }
+
+    pub fn covers_lease(self, now: u64, deadline: u64) -> bool {
+        self.issued <= now && now < deadline && deadline <= self.deadline
+    }
+}
+
 pub struct Processes<const N: usize> {
     live: [Option<ProcessKey>; N],
     last_birth: u64,
@@ -147,6 +163,7 @@ pub struct Control {
     now: u64,
     deadline: u64,
     tunnel: bool,
+    claimed: Option<u64>,
     locked: bool,
     tx_deadline: u64,
     phase: usize,
@@ -163,6 +180,7 @@ impl Control {
             now: 0,
             deadline: 0,
             tunnel: false,
+            claimed: None,
             locked: false,
             tx_deadline: 0,
             phase: 0,
@@ -173,6 +191,31 @@ impl Control {
     pub(crate) fn same_boot(&self, p: ProcessKey) -> bool {
         p.boot == self.boot
     }
+    /// One installation per authenticated generation. A dropped or failed
+    /// device session cannot be rebuilt from the same observation.
+    pub fn claim_tunnel(&mut self, window: ProofWindow, now: u64) -> Result<(), Fault> {
+        self.check_tunnel(window, now)?;
+        if self.claimed == Some(self.generation) {
+            return Err(Fault::Stale);
+        }
+        self.claimed = Some(self.generation);
+        Ok(())
+    }
+    /// A snapshot taken before installation cannot maintain an active plan.
+    pub fn check_claim(&self, window: ProofWindow, now: u64) -> Result<(), Fault> {
+        self.check_tunnel(window, now)?;
+        if self.claimed != Some(self.generation) {
+            return Err(Fault::Stale);
+        }
+        Ok(())
+    }
+    pub fn check_tunnel(&self, window: ProofWindow, now: u64) -> Result<(), Fault> {
+        self.check(window, now)?;
+        if !self.ready() {
+            return Err(Fault::VpnDown);
+        }
+        Ok(())
+    }
     pub(crate) fn ready(&self) -> bool {
         self.tunnel
     }
@@ -181,6 +224,14 @@ impl Control {
     }
     pub fn epoch(&self) -> Epoch {
         self.epoch
+    }
+    /// Correlation with the separately authenticated coordinator session.
+    pub fn session(&self) -> u64 {
+        self.session
+    }
+    /// Local serial within this boot and service session. Never an authorization.
+    pub fn generation(&self) -> u64 {
+        self.generation
     }
     fn bump(&mut self) -> Result<(), Fault> {
         match self.generation.checked_add(1) {

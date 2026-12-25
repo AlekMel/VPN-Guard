@@ -27,7 +27,7 @@ pub struct Mock {
 }
 fn capabilities() -> Reply<'static> {
     Reply::Capabilities {
-        build: 0x0001_0000,
+        build: 0x0001_0001,
         families: 3,
         max_apps: 128,
         max_links: 32,

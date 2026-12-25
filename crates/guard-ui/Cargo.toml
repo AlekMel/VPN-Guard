@@ -1,0 +1,36 @@
+# SPDX-License-Identifier: GPL-3.0-only
+[package]
+name = "guard-ui"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[features]
+lab-wfp = ["guard-runtime/lab-wfp"]
+
+[dependencies]
+guard-runtime = { path = "../guard-runtime" }
+guard-driver-api = { path = "../guard-driver-api" }
+guard-config = { path = "../guard-config" }
+guard-policy = { path = "../guard-policy" }
+
+[target.'cfg(windows)'.dependencies]
+vg-core-build = { path = "../../lab/core-build" }
+windows-sys = { version = "=0.52.0", features = [
+ "Win32_Foundation", "Win32_UI_Shell", "Win32_System_Registry", "Win32_Graphics_Gdi", "Win32_UI_WindowsAndMessaging",
+ "Win32_UI_Controls_Dialogs", "Win32_System_LibraryLoader", "Win32_System_Services",
+ "Win32_System_Diagnostics_ToolHelp", "Win32_System_Threading", "Win32_Security",
+ "Win32_Security_Authorization", "Win32_NetworkManagement_IpHelper",
+ "Win32_NetworkManagement_Ndis", "Win32_Networking_WinSock", "Win32_Storage_FileSystem",
+ "Win32_System_SystemInformation", "Win32_Security_WinTrust", "Win32_Security_Cryptography_Catalog", "Win32_Security_Cryptography_Sip"
+] }
+
+[[bin]]
+name = "guard-cli"
+path = "src/cli.rs"
+
+[target.'cfg(windows)'.dev-dependencies]
+vg-core-build = { path = "../../lab/core-build" }
+windows-sys = { version = "=0.52.0", features = ["Win32_System_Pipes"] }

@@ -1,7 +1,7 @@
 [workspace]
 resolver = "3"
-members = ["crates/guard-policy", "crates/guard-config", "crates/guard-driver-api", "crates/guard-wfp", "crates/guard-vpn", "crates/guard-service"]
-exclude = ["third_party", "work", "kernel"]
+members = ["crates/guard-policy", "crates/guard-config", "crates/guard-driver-api", "crates/guard-wfp", "crates/guard-vpn", "crates/guard-service", "crates/guard-ui", "crates/guard-runtime", "crates/guard-dns"]
+exclude = ["third_party", "work", "kernel", "lab/core-build"]
 
 [workspace.package]
 version = "0.1.0"

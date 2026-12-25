@@ -3,9 +3,15 @@
 //! Only the coordinator has access to Model. Caller is trusted transport metadata.
 #![no_std]
 #![forbid(unsafe_code)]
+extern crate alloc;
+mod direct;
+mod vpn;
+pub use direct::DirectEvent;
 use guard_driver_api::{
-    Command, Mock, Outcome, Records, Request, Snapshot, decode_response, encode, encode_prepare,
+    Command, Mock, Outcome, Records, Reply, Request, Snapshot, decode_response, encode,
+    encode_prepare, sha256,
 };
+use guard_policy::transition::{Control, Fault};
 
 #[derive(Clone, Copy)]
 pub struct Caller {
@@ -51,8 +57,28 @@ pub struct Model {
     revision: u64,
     journal: Option<Journal>,
     closed: bool,
+    last_flow: u64,
+    direct_dns: alloc::vec::Vec<direct::DnsState>,
 }
 impl Model {
+    fn check_flow(&mut self, now: u64, control: &Control) -> Result<(), Fault> {
+        if self.closed || self.journal.is_some() || self.revision != self.verified.revision {
+            return Err(Fault::Closed);
+        }
+        if now < self.last_flow || !self.device.active(now) {
+            self.closed = true;
+            return Err(Fault::Closed);
+        }
+        self.last_flow = now;
+        let epoch = control.epoch();
+        if control.session() != self.session
+            || epoch.policy != self.revision
+            || epoch.network != self.network
+        {
+            return Err(Fault::Stale);
+        }
+        Ok(())
+    }
     /// The catalog entry is a prequalified fixture, never a request from a client.
     pub fn new(
         session: u64,
@@ -77,6 +103,8 @@ impl Model {
             revision,
             journal: None,
             closed: true,
+            last_flow: 0,
+            direct_dns: alloc::vec::Vec::new(),
         };
         m.handshake(0)?;
         Ok(m)
@@ -84,7 +112,13 @@ impl Model {
 
     /// The catalog records accompany the prequalified snapshot; clients cannot supply them.
     pub fn with_records(mut self, rec: Records) -> Self {
+        // Fixture setup cannot replace the catalog during or after submission.
+        if self.closed || self.journal.is_some() || self.revision >= self.verified.revision {
+            self.closed = true;
+            return self;
+        }
         self.device.trust_records(rec.clone());
+        self.direct_dns = alloc::vec![direct::DnsState::default(); rec.apps.len()];
         self.records = rec;
         self
     }
@@ -111,6 +145,11 @@ impl Model {
             .device
             .call(frame, now, &mut reply)
             .map_err(|_| Failure::Closed)?;
+        self.verify_response(command, frame)
+    }
+
+    fn verify_response(&self, command: Command, frame: &[u8]) -> Result<u64, Failure> {
+        let first = command == Command::Capabilities;
         let resp = decode_response(frame).map_err(|_| Failure::Closed)?;
         if resp.opcode != command.opcode()
             || resp.request_id != self.sequence
@@ -119,10 +158,33 @@ impl Model {
         {
             return Err(Failure::Closed);
         }
-        match resp.outcome {
-            Outcome::Ok(_) => Ok(if first { resp.session } else { resp.revision }),
-            Outcome::Denied(_) => Err(Failure::Closed),
+        let Outcome::Ok(reply) = resp.outcome else {
+            return Err(Failure::Closed);
+        };
+        // The frame decoder validates syntax. Only the coordinator knows which
+        // catalog and base revision the driver was supposed to acknowledge.
+        match (command, reply) {
+            (
+                Command::Prepare(expected),
+                Reply::Prepared {
+                    snapshot,
+                    revision,
+                    checksum,
+                    section_digest,
+                },
+            ) if resp.revision == self.revision
+                && snapshot == expected.id
+                && revision == expected.revision
+                && checksum == sha256(&expected.canonical())
+                && section_digest == self.records.digest() => {}
+            (Command::Commit(id), Reply::Committed { revision, .. })
+                if id == self.verified.id && revision == self.verified.revision => {}
+            (Command::RevokeAll, Reply::Revoked { .. }) if resp.revision == self.revision => {}
+            (Command::Capabilities, Reply::Capabilities { .. })
+            | (Command::Status, Reply::Status { .. }) => {}
+            _ => return Err(Failure::Closed),
         }
+        Ok(if first { resp.session } else { resp.revision })
     }
 
     fn handshake(&mut self, now: u64) -> Result<(), Failure> {
@@ -227,5 +289,93 @@ impl Model {
             pending: self.journal.map(|j| j.phase),
             active: !self.closed && self.journal.is_none() && self.device.active(now),
         })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use guard_driver_api::{LinkRecord, Response, encode_response};
+
+    #[test]
+    fn commit_cannot_acknowledge_a_different_revision() {
+        let snapshot = Snapshot {
+            id: 8,
+            revision: 7,
+            apps: 0,
+            links: 0,
+            endpoints: 0,
+        };
+        let m = Model::new(1, 3, 4, 7, snapshot).unwrap();
+        let command = Command::Commit(snapshot.id);
+        for revision in [6, 7, 8] {
+            let reply = Response {
+                opcode: command.opcode(),
+                request_id: m.sequence,
+                session: m.session,
+                network: m.network,
+                revision,
+                outcome: Outcome::Ok(Reply::Committed {
+                    revision,
+                    revoked: 0,
+                }),
+            };
+            let mut buf = [0; 68];
+            let frame = encode_response(&reply, &mut buf).unwrap();
+            let expected = if revision == 7 {
+                Ok(7)
+            } else {
+                Err(Failure::Closed)
+            };
+            assert_eq!(m.verify_response(command, frame), expected);
+        }
+    }
+
+    #[test]
+    fn prepared_must_acknowledge_the_exact_catalog() {
+        let snapshot = Snapshot {
+            id: 8,
+            revision: 7,
+            apps: 0,
+            links: 1,
+            endpoints: 0,
+        };
+        let mut records = Records::default();
+        records.links.push(LinkRecord {
+            interface_guid: [3; 16],
+            family: 4,
+            priority: 0,
+        });
+        let m = Model::new(1, 3, 4, 7, snapshot)
+            .unwrap()
+            .with_records(records);
+        let command = Command::Prepare(snapshot);
+        let reply = Response {
+            opcode: command.opcode(),
+            request_id: m.sequence,
+            session: m.session,
+            network: m.network,
+            revision: m.revision,
+            outcome: Outcome::Ok(Reply::Prepared {
+                snapshot: snapshot.id,
+                revision: snapshot.revision,
+                checksum: sha256(&snapshot.canonical()),
+                section_digest: m.records.digest(),
+            }),
+        };
+        let mut buf = [0; 132];
+        encode_response(&reply, &mut buf).unwrap();
+        assert_eq!(m.verify_response(command, &buf), Ok(3));
+        // Valid ABI frames for a different base, snapshot, revision, header or section.
+        for offset in [100, 68, 52, 60, 32] {
+            let mut other = buf;
+            other[offset] ^= 1;
+            assert!(decode_response(&other).is_ok());
+            assert_eq!(
+                m.verify_response(command, &other),
+                Err(Failure::Closed),
+                "offset {offset}"
+            );
+        }
     }
 }

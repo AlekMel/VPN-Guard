@@ -24,7 +24,7 @@ fn fixture(c: &Control) -> (Processes<1>, FlowProof<'static>) {
                 volume: 1,
                 file: 2,
                 sha256: [1; 32],
-                publisher: 9,
+                publisher: [9; 32],
                 signed: true,
             },
             principal: Principal {
@@ -67,8 +67,13 @@ fn observe(f: FlowProof<'_>) -> Observation<'_> {
     }
 }
 
-#[test]
-fn readiness_requires_all_channels_and_current_proofs() {
+fn ready_fixture() -> (
+    Control,
+    Processes<1>,
+    FlowProof<'static>,
+    Profile<'static>,
+    impl Fn() -> Evidence<'static>,
+) {
     let mut c = Control::new(
         1,
         2,
@@ -103,7 +108,7 @@ fn readiness_requires_all_channels_and_current_proofs() {
         tun,
         pair: None,
     };
-    let observed = || Evidence {
+    let observed = move || Evidence {
         tun,
         pair: None,
         transport: observe(f),
@@ -116,6 +121,13 @@ fn readiness_requires_all_channels_and_current_proofs() {
         observed_at: 5,
         valid_until: 12,
     };
+    (c, t, f, p, observed)
+}
+
+#[test]
+fn readiness_requires_all_channels_and_current_proofs() {
+    let (mut c, t, f, p, observed) = ready_fixture();
+    let tun = p.tun;
     assert_eq!(assess(6, &c, &t, p, f, observed()), Ok(()));
     for (i, reason) in [
         Reason::UnapprovedTun,
@@ -208,5 +220,221 @@ fn readiness_requires_all_channels_and_current_proofs() {
     assert_eq!(
         assess(6, &c, &t, p, f, observed()),
         Err(Reason::Transport(Fault::Closed))
+    );
+}
+
+#[test]
+fn vpn_app_cannot_reuse_proof_after_route_or_dns_failure() {
+    let mut c = Control::new(
+        1,
+        2,
+        Epoch {
+            policy: 3,
+            network: 4,
+        },
+    );
+    c.establish(5, 20, true).unwrap();
+    let (_, mut transport) = fixture(&c);
+    transport.class = Class::Transport;
+    let mut app = transport.owner;
+    app.process.pid = 10;
+    app.image.file = 4;
+    app.image.sha256 = [5; 32];
+    let mut live = Processes::<2>::default();
+    app.process.birth = 2;
+    live.add(transport.owner.process).unwrap();
+    live.add(app.process).unwrap();
+    let link = LinkKey {
+        device: 11,
+        luid: 12,
+        index: 13,
+        role: Role::Tunnel,
+        address: Ipv4Addr::new(192, 0, 2, 3).into(),
+        ..transport.link
+    };
+    let tun = Tun {
+        link,
+        driver_digest: [2; 32],
+        creator: transport.owner,
+    };
+    let mut previous = None;
+    for round in 0..5 {
+        let now = 6 + round;
+        if round > 0 {
+            c.establish(now, 20, true).unwrap()
+        }
+        let window = c.window(now, 18).unwrap();
+        transport.window = window;
+        let profile = Profile {
+            transport: TransportGrant {
+                owner: transport.owner,
+                window,
+                peer: transport.peer,
+                link: transport.link,
+            },
+            tun,
+            pair: None,
+        };
+        let evidence = || Evidence {
+            tun,
+            pair: None,
+            transport: observe(transport),
+            route: Some(link),
+            probe: Some(link),
+            dns: Some(link),
+            barrier: true,
+            conflict: false,
+            window,
+            observed_at: now,
+            valid_until: 18,
+        };
+        let flow = FlowProof {
+            class: Class::Tunnel,
+            owner: app,
+            endpoint: 19,
+            link,
+            ..transport
+        };
+        let rule = Application {
+            rule: 1,
+            owner: app,
+            window,
+            link,
+            dns_profile: 3,
+        };
+        let event = |proof, packet| ApplicationEvent {
+            rule,
+            stored: flow,
+            packet,
+            transport,
+            evidence: proof,
+        };
+        let check = |c: &mut Control, e| authorize_application(now, c, &live, profile, e);
+        assert_eq!(
+            check(&mut c, event(evidence(), observe(flow))),
+            Ok(Class::Tunnel)
+        );
+        if let Some(old) = previous {
+            assert!(check(&mut c, event(evidence(), observe(old))).is_err());
+        }
+        let mut wrong = observe(flow);
+        wrong.dns_profile = Some(7);
+        assert!(check(&mut c, event(evidence(), wrong)).is_err());
+        let mut physical = flow;
+        physical.link = transport.link;
+        assert!(check(&mut c, event(evidence(), observe(physical))).is_err());
+        let mut missing = evidence();
+        match round {
+            0 => missing.route = None,
+            1 => missing.dns = Some(transport.link),
+            2 => missing.probe = None,
+            3 => missing.tun.link.luid += 1,
+            _ => {
+                // A new instance of the same image must invalidate the lease.
+                // Restoring the old identity afterwards cannot revive it.
+                missing.tun.creator.process.birth += 2;
+            }
+        }
+        assert!(check(&mut c, event(missing, observe(flow))).is_err());
+        assert!(check(&mut c, event(evidence(), observe(flow))).is_err());
+        previous = Some(flow);
+    }
+}
+
+// These inputs are already qualified by the caller. Guard cannot infer
+// WintunEndSession from an unchanged route. Exercise the explicit veto.
+#[test]
+fn cancelled_or_reopened_session_cannot_replay_identical_links_and_tcp() {
+    let (mut c, live, f, p, sample) = ready_fixture();
+    assert_eq!(assess(6, &c, &live, p, f, sample()), Ok(()));
+    c.cancel();
+    assert_eq!(
+        assess(6, &c, &live, p, f, sample()),
+        Err(Reason::Transport(Fault::Closed))
+    );
+    // Even the same device session may see another Start on the same link.
+    c.establish(6, 10, false).unwrap();
+    assert_eq!(
+        assess(6, &c, &live, p, f, sample()),
+        Err(Reason::Transport(Fault::Stale))
+    );
+    let window = c.window(6, 9).unwrap();
+    let current = FlowProof { window, ..f };
+    let next = Profile {
+        transport: TransportGrant {
+            window,
+            ..p.transport
+        },
+        ..p
+    };
+    let mut stale = sample();
+    stale.transport = observe(current);
+    stale.observed_at = 6;
+    assert_eq!(
+        assess(6, &c, &live, next, current, stale),
+        Err(Reason::Stale)
+    );
+    let refreshed = || Evidence {
+        window,
+        observed_at: 6,
+        transport: observe(current),
+        ..sample()
+    };
+    assert_eq!(assess(6, &c, &live, next, current, refreshed()), Ok(()));
+    c.network_change().unwrap();
+    c.establish(7, 10, false).unwrap();
+    assert_eq!(
+        assess(7, &c, &live, next, current, refreshed()),
+        Err(Reason::UnapprovedTun)
+    );
+}
+
+#[test]
+fn matching_tun_and_tcp_cannot_replace_either_live_owner() {
+    let (c, _, f, p, sample) = ready_fixture();
+    let mut creator = f.owner;
+    creator.process = ProcessKey { pid: 8, ..owner(2) };
+    creator.image.file += 1;
+    let tun = Tun { creator, ..p.tun };
+    let pair = Some((creator, f.owner));
+    let dual = Profile { tun, pair, ..p };
+    let evidence = || Evidence {
+        tun,
+        pair,
+        ..sample()
+    };
+    let mut live = Processes::<2>::default();
+    live.add(f.owner.process).unwrap();
+    live.add(creator.process).unwrap();
+    assert_eq!(assess(6, &c, &live, dual, f, evidence()), Ok(()));
+    // Keep the entire interface, route, DNS, probe and TCP proof unchanged.
+    let mut substitute = evidence();
+    substitute.tun.creator = f.owner;
+    assert_eq!(
+        assess(6, &c, &live, dual, f, substitute),
+        Err(Reason::UnapprovedTun)
+    );
+    let mut carrier_replaced = Processes::<2>::default();
+    carrier_replaced.add(creator.process).unwrap();
+    carrier_replaced.add(owner(3)).unwrap();
+    assert_eq!(
+        assess(6, &c, &carrier_replaced, dual, f, evidence()),
+        Err(Reason::Transport(Fault::Owner))
+    );
+    assert!(live.exit(creator.process));
+    assert_eq!(
+        assess(6, &c, &live, dual, f, evidence()),
+        Err(Reason::CorePair)
+    );
+    let replacement = ProcessKey {
+        birth: 3,
+        ..creator.process
+    };
+    live.add(replacement).unwrap();
+    assert!(!live.exit(creator.process));
+    assert!(live.contains(replacement));
+    assert_eq!(
+        assess(6, &c, &live, dual, f, evidence()),
+        Err(Reason::CorePair)
     );
 }

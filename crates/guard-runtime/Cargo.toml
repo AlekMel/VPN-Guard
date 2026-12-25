@@ -1,0 +1,48 @@
+# SPDX-License-Identifier: GPL-3.0-only
+[package]
+name = "guard-runtime"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[features]
+lab-wfp = []
+lab-vgam = ["lab-wfp"]
+lab-dns = ["lab-wfp"]
+lab-tcp = ["lab-wfp"]
+
+[[bin]]
+name = "guard-service"
+path = "src/main.rs"
+
+[dependencies]
+guard-config = { path = "../guard-config" }
+guard-policy = { path = "../guard-policy" }
+guard-vpn = { path = "../guard-vpn" }
+guard-dns = { path = "../guard-dns" }
+guard-wfp = { path = "../guard-wfp" }
+guard-driver-api = { path = "../guard-driver-api" }
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "=0.52.0", features = [
+ "Win32_Foundation", "Win32_Storage_FileSystem", "Win32_Security",
+ "Win32_Security_WinTrust", "Win32_Security_Cryptography_Catalog", "Win32_Security_Cryptography_Sip",
+ "Win32_Security_Authorization", "Win32_System_LibraryLoader", "Win32_System_ProcessStatus", "Win32_System_IO", "Win32_System_Pipes",
+ "Win32_System_SystemInformation", "Win32_System_WindowsProgramming", "Win32_System_Threading", "Win32_System_Diagnostics_Debug", "Win32_System_Diagnostics_ToolHelp", "Win32_System_Services", "Win32_System_Registry",
+ "Win32_NetworkManagement_WindowsFilteringPlatform", "Win32_System_Rpc",
+ "Win32_NetworkManagement_IpHelper", "Win32_NetworkManagement_Ndis", "Win32_Networking_WinSock"
+] }
+
+[[example]]
+name = "dns_reports"
+required-features = ["lab-dns"]
+
+[[example]]
+name = "lab-reset-id"
+required-features = ["lab-tcp"]
+
+[[example]]
+name="vgam-guest"
+required-features=["lab-vgam"]

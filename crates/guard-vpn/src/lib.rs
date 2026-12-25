@@ -46,6 +46,7 @@ pub enum Reason {
     Unreachable,
     Dns,
     Transport(Fault),
+    Application(Fault),
 }
 
 /// A result for the current observation only. The caller must revalidate every operation.
@@ -94,7 +95,7 @@ pub fn assess<const N: usize>(
         || creator.image.sha256 == [0; 32]
         || creator.principal.sid.is_empty()
         || creator.image.path.is_empty()
-        || creator.image.publisher == 0
+        || creator.image.publisher == [0; 32]
         || (creator.process == owner.process && creator != owner)
         || p.pair != e.pair
         || p.pair != (creator != owner).then_some((creator, owner))
@@ -126,4 +127,64 @@ pub fn assess<const N: usize>(
         return Err(Reason::Dns);
     }
     Ok(())
+}
+pub mod admission;
+pub mod monitor;
+
+/// Issued by a trusted coordinator for an identified live process. The
+/// desktop policy and passive snapshots cannot construct this proof window.
+#[derive(Clone, Copy)]
+pub struct Application<'a> {
+    pub rule: u64,
+    pub owner: Identity<'a>,
+    pub window: ProofWindow,
+    pub link: LinkKey,
+    pub dns_profile: u64,
+}
+pub struct ApplicationEvent<'a> {
+    pub rule: Application<'a>,
+    pub stored: FlowProof<'a>,
+    pub packet: Observation<'a>,
+    pub transport: FlowProof<'a>,
+    pub evidence: Evidence<'a>,
+}
+/// Evaluate both the carrier and the application's packet on every use.
+/// A failed carrier assessment invalidates the entire lease. A bad packet
+/// only fails its own check and cannot be reclassified as physical traffic.
+pub fn authorize_application<const N: usize>(
+    now: u64,
+    control: &mut Control,
+    live: &Processes<N>,
+    profile: Profile<'_>,
+    event: ApplicationEvent<'_>,
+) -> Result<Class, Reason> {
+    if let Err(reason) = assess(now, control, live, profile, event.transport, event.evidence) {
+        control.cancel();
+        return Err(reason);
+    }
+    let rule = event.rule;
+    if rule.rule == 0 || rule.window != profile.transport.window || rule.link != profile.tun.link {
+        return Err(Reason::Stale);
+    }
+    if rule.dns_profile == 0 || event.packet.dns_profile != Some(rule.dns_profile) {
+        return Err(Reason::Dns);
+    }
+    if rule.owner.process == profile.transport.owner.process
+        || rule.owner.process == profile.tun.creator.process
+    {
+        return Err(Reason::Application(Fault::Owner));
+    }
+    control
+        .authorize(
+            now,
+            live,
+            Grant::Tunnel {
+                owner: rule.owner,
+                link: rule.link,
+                window: rule.window,
+            },
+            event.stored,
+            event.packet,
+        )
+        .map_err(Reason::Application)
 }
