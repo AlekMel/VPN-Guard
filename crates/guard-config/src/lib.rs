@@ -100,7 +100,7 @@ impl Draft {
             buf.extend_from_slice(&(s.len() as u32).to_le_bytes());
             buf.extend_from_slice(s.as_bytes())
         }
-        let mut b = b"VG-CAN-1".to_vec();
+        let mut b = b"VG-CAN-2".to_vec();
         for (tag, row) in [(0, &self.root), (1, &self.vpn)]
             .into_iter()
             .chain(self.endpoints.iter().map(|r| (2, r)))
@@ -142,6 +142,7 @@ mod tests {
             .replace("enroll:", "test-")
             .replace("192.0.2.10", "3000::cafe")
             .replace("Example", "Fixture")
+            .replace("test-owner", &format!("S-1-{}-21-1-2-3-1000", 5))
             .replace("test-image-digest", &"a".repeat(64));
         let p = parse(text.as_bytes()).unwrap();
         assert_eq!(p.validate(0).unwrap_err().kind, ErrorKind::EvidenceMissing);

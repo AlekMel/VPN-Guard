@@ -47,11 +47,55 @@ fn id(r: &Row, p: &str) -> Result<String, Error> {
 fn enrollment(r: &Row, p: &str, keys: &str, out: &mut Vec<String>) -> Result<(), Error> {
     for k in keys.split_whitespace() {
         let s = text(r, p, k)?;
+        if s == "enroll:" {
+            return fail(SchemaError, &format!("{p}{k}"));
+        }
         if s.starts_with("enroll:") {
             out.push(format!("{p}{k}"))
         }
     }
     Ok(())
+}
+
+// Conservative schema subset. Resolving a real token remains the provider's job.
+fn decimal_sid(s: &str) -> bool {
+    let Some(rest) = s.strip_prefix("S-1-") else {
+        return false;
+    };
+    let mut count = 0;
+    for part in rest.split('-') {
+        count += 1;
+        if count > 16
+            || part.is_empty()
+            || (part.len() > 1 && part.starts_with('0'))
+            || !part.bytes().all(|c| c.is_ascii_digit())
+            || part.parse::<u32>().is_err()
+        {
+            return false;
+        }
+    }
+    count >= 2
+}
+
+fn reserved_component(s: &str) -> bool {
+    let base = s
+        .split('.')
+        .next()
+        .unwrap_or_default()
+        .trim_end_matches(' ')
+        .to_ascii_uppercase();
+    matches!(
+        base.as_str(),
+        "CON" | "NUL" | "AUX" | "PRN" | "CONIN$" | "CONOUT$"
+    ) || base
+        .strip_prefix("COM")
+        .or_else(|| base.strip_prefix("LPT"))
+        .is_some_and(|n| {
+            matches!(
+                n,
+                "1" | "2" | "3" | "4" | "5" | "6" | "7" | "8" | "9" | "¹" | "²" | "³"
+            )
+        })
 }
 
 // Only global unicast candidates. Documentation ranges are placeholders.
@@ -161,7 +205,7 @@ pub fn parse(input: &[u8]) -> Result<Draft, Error> {
     }
     let mut apps = BTreeMap::new();
     let mut conditions = BTreeSet::new();
-    for (i, r) in t.apps.into_iter().enumerate() {
+    for (i, mut r) in t.apps.into_iter().enumerate() {
         let p = &format!("apps[{i}].");
         let name = id(&r, p)?;
         if apps.contains_key(&name) {
@@ -175,25 +219,31 @@ pub fn parse(input: &[u8]) -> Result<Draft, Error> {
             || image[3..].contains([':', '/', '"', '<', '>', '|', '%'])
             || image[3..]
                 .split('\\')
-                .any(|s| s.is_empty() || s.ends_with(['.', ' ']))
+                .any(|s| s.is_empty() || s.ends_with(['.', ' ']) || reserved_component(s))
+            || image.to_ascii_lowercase().ends_with("\\.exe")
         {
             return fail(SchemaError, &format!("{p}image"));
         }
         if image.to_lowercase().starts_with("c:\\users\\example\\") {
             missing.push(format!("{p}image"))
         }
-        if !conditions.insert((
-            image.to_lowercase(),
-            text(&r, p, "user_sid")?.to_lowercase(),
-        )) {
+        let sid = text(&r, p, "user_sid")?;
+        if !sid.starts_with("enroll:") && !decimal_sid(sid) {
+            return fail(SchemaError, &format!("{p}user_sid"));
+        }
+        if !conditions.insert((image.to_lowercase(), sid.to_lowercase())) {
             return fail(Conflict, &format!("{p}action"));
         }
         enrollment(&r, p, "user_sid signer sha256", &mut missing)?;
         let digest = text(&r, p, "sha256")?;
-        if !digest.starts_with("enroll:")
-            && (digest.len() != 64 || !digest.bytes().all(|b| b.is_ascii_hexdigit()))
-        {
-            return fail(SchemaError, &format!("{p}sha256"));
+        if !digest.starts_with("enroll:") {
+            if digest.len() != 64
+                || !digest.bytes().all(|b| b.is_ascii_hexdigit())
+                || digest.bytes().all(|b| b == b'0')
+            {
+                return fail(SchemaError, &format!("{p}sha256"));
+            }
+            r.insert("sha256".into(), Value::Text(digest.to_ascii_lowercase()));
         }
         match text(&r, p, "action")? {
             "direct" => {

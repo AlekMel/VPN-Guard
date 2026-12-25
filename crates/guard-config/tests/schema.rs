@@ -159,3 +159,57 @@ fn two_interfaces_are_a_set_but_priority_is_not() {
         .unwrap();
     assert_ne!(x.canonical(), z.canonical());
 }
+
+#[test]
+fn ambiguous_executable_names_are_not_identities() {
+    for name in [
+        "NUL.exe",
+        "cOn.helper.exe",
+        "aux .exe",
+        "prn\\browser.exe",
+        "COM1.exe",
+        "lpt².exe",
+        "CONOUT$.exe",
+        ".exe",
+    ] {
+        let err = parse(BASE.replace("browser.exe", name).as_bytes()).unwrap_err();
+        assert_eq!(
+            (err.kind, err.path.as_str()),
+            (SchemaError, "apps[0].image")
+        );
+    }
+    for name in ["console.exe", "lpt10.exe", "component.exe"] {
+        parse(BASE.replace("browser.exe", name).as_bytes()).unwrap();
+    }
+}
+
+#[test]
+fn enrolled_owners_and_digests_have_unambiguous_spelling() {
+    let sid = |authority, tail: &str| format!("S-1-{authority}-{tail}");
+    let policy = BASE.replace("enroll:owner", &sid(5, "21-1-2-3-1000"));
+    parse(policy.as_bytes()).unwrap();
+    for bad in [
+        "owner".into(),
+        "enroll:".into(),
+        sid(5, "01"),
+        sid(5, "0-"),
+        sid(5, "4294967296"),
+        sid(5, &"1-".repeat(15)) + "1",
+    ] {
+        let err = parse(BASE.replace("enroll:owner", &bad).as_bytes()).unwrap_err();
+        assert_eq!(
+            (err.kind, err.path.as_str()),
+            (SchemaError, "apps[0].user_sid")
+        );
+    }
+    let with_hash = |s: &str| parse(policy.replace("enroll:image-digest", s).as_bytes());
+    assert_eq!(
+        with_hash(&"0".repeat(64)).unwrap_err().path,
+        "apps[0].sha256"
+    );
+    let a = with_hash(&"ab".repeat(32)).unwrap();
+    let b = with_hash(&"AB".repeat(32)).unwrap();
+    assert!(a.canonical().starts_with(b"VG-CAN-2"));
+    assert_eq!(a.canonical(), b.canonical());
+    assert!(!diff(&a, &b).apps[0].revoke);
+}
